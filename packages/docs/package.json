@@ -1,0 +1,13 @@
+{
+  "name": "@quiztudio/docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Documentação de negócio e técnica do Quiztudio, plataforma de trilhas de estudo com questões de múltipla escolha entregues pelo Telegram.",
+  "type": "commonjs",
+  "scripts": {
+    "format": "remark . --frail"
+  },
+  "devDependencies": {
+    "remark-cli": "^12.0.1"
+  }
+}
