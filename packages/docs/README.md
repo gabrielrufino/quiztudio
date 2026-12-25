@@ -16,6 +16,7 @@ Esta documentação é para a equipe. Ela descreve o comportamento atual do sist
   - [Sequência](business/rules/engagement.md)
   - [Ranking](business/rules/ranking.md)
   - [Concursos](business/rules/contests.md)
+  - [Comunicados](business/rules/announcements.md)
 - [Roadmap](business/roadmap.md)
 
 ## Técnico
