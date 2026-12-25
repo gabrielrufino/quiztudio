@@ -1,6 +1,6 @@
 import type { ContestEntriesClient } from '../clients/contest-entries.client'
 import type { ContestsClient } from '../clients/contests.client'
-import type { StudentsClient } from '../clients/students.client'
+import type { LearnersClient } from '../clients/learners.client'
 import { bot } from '../config/bot'
 import { logger } from '../config/logger'
 
@@ -19,7 +19,7 @@ function formatTimeRemaining(endsAt: string): string {
 }
 
 export function setupContestHandlers(
-  studentsClient: StudentsClient,
+  learnersClient: LearnersClient,
   contestsClient: ContestsClient,
   contestEntriesClient: ContestEntriesClient,
 ): void {
@@ -32,8 +32,8 @@ export function setupContestHandlers(
     const subcommand = args[0]
 
     try {
-      const student = await studentsClient.getUserByTelegramId(telegramUser.id.toString())
-      if (!student) {
+      const learner = await learnersClient.getByTelegramId(telegramUser.id.toString())
+      if (!learner) {
         await ctx.reply('Please use /start to register first.')
         return
       }
@@ -59,27 +59,13 @@ export function setupContestHandlers(
           return
         }
 
-        if (contest.classes && contest.classes.length > 0) {
-          const studentClassIds = (student.classes || []).map(c =>
-            typeof c === 'string' ? c : c.id,
-          )
-          const eligibleClassIds = contest.classes.map(c =>
-            typeof c === 'string' ? c : c.id,
-          )
-          const isEligible = studentClassIds.some(id => eligibleClassIds.includes(id))
-          if (!isEligible) {
-            await ctx.reply('You are not eligible for this contest (class restriction).')
-            return
-          }
-        }
-
-        const existingEntry = await contestEntriesClient.findByContestAndStudent(contestId, student.id)
+        const existingEntry = await contestEntriesClient.findByContestAndLearner(contestId, learner.id)
         if (existingEntry) {
           await ctx.reply('You have already joined this contest.')
           return
         }
 
-        await contestEntriesClient.create({ contest: contestId, student: student.id })
+        await contestEntriesClient.create({ contest: contestId, learner: learner.id })
         await ctx.reply(`You joined ${contest.name}! Good luck! 🎯`)
         return
       }
@@ -117,7 +103,7 @@ export function setupContestHandlers(
       }
 
       if (subcommand === 'my') {
-        const entries = await contestEntriesClient.findActiveByStudent(student.id)
+        const entries = await contestEntriesClient.findActiveByLearner(learner.id)
         if (entries.length === 0) {
           await ctx.reply('You haven\'t joined any active contests.')
           return

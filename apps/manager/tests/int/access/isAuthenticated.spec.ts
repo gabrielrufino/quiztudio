@@ -13,11 +13,11 @@ describe(isAuthenticated.name, () => {
   })
 
   it('returns true when user exists', () => {
-    expect(isAuthenticated(makeArgs({ collection: 'users', role: 'teacher' }))).toBe(true)
+    expect(isAuthenticated(makeArgs({ collection: 'users', role: 'author' }))).toBe(true)
   })
 
   it('returns true for any authenticated user regardless of role', () => {
-    for (const role of ['admin', 'coordinator', 'teacher', 'bot', 'student']) {
+    for (const role of ['admin', 'author', 'bot']) {
       expect(isAuthenticated(makeArgs({ collection: 'users', role }))).toBe(true)
     }
   })

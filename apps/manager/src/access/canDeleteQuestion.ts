@@ -2,7 +2,7 @@ import type { Access } from 'payload'
 
 /**
  * Blocks question deletion when at least one answer references the question.
- * When no answers exist, allows admin, coordinator, or the question's author.
+ * When no answers exist, allows admin or the question's author.
  */
 export const canDeleteQuestion: Access = async ({ req: { user, payload }, id }) => {
   if (!user || user.collection !== 'users') return false
@@ -17,8 +17,8 @@ export const canDeleteQuestion: Access = async ({ req: { user, payload }, id }) 
 
   if (answersCount.totalDocs > 0) return false
 
-  if (user.role === 'admin' || user.role === 'coordinator') return true
-  if (user.role !== 'teacher') return false
+  if (user.role === 'admin') return true
+  if (user.role !== 'author') return false
 
   let questionDoc: any
   try {

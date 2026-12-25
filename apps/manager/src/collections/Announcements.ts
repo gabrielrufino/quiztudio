@@ -3,8 +3,8 @@ import { pendingAnnouncementsHandler } from '@/handlers/announcements/pending'
 
 const canReadAnnouncements: Access = ({ req: { user } }) => {
   if (!user || user.collection !== 'users') return false
-  if (user.role === 'admin' || user.role === 'coordinator') return true
-  if (user.role === 'teacher') {
+  if (user.role === 'admin') return true
+  if (user.role === 'author') {
     return {
       author: { equals: user.id },
     }
@@ -14,19 +14,19 @@ const canReadAnnouncements: Access = ({ req: { user } }) => {
 
 const canCreateAnnouncement: Access = ({ req: { user } }) => {
   if (!user || user.collection !== 'users') return false
-  return ['admin', 'coordinator', 'teacher'].includes(user.role)
+  return ['admin', 'author'].includes(user.role)
 }
 
 const BOT_UPDATABLE_FIELDS = ['status', 'sentAt']
 
 const canUpdateAnnouncement: Access = async ({ req: { user, payload }, id, data }) => {
   if (!user || user.collection !== 'users') return false
-  const isBot = user.role === 'bot'
-  if (!isBot && user.role !== 'admin' && user.role !== 'coordinator') return false
+  const isBotUser = user.role === 'bot'
+  if (!isBotUser && user.role !== 'admin' && user.role !== 'author') return false
 
-  if (!id) return !isBot
+  if (!id) return !isBotUser
 
-  if (isBot && Object.keys(data ?? {}).some((key) => !BOT_UPDATABLE_FIELDS.includes(key))) {
+  if (isBotUser && Object.keys(data ?? {}).some((key) => !BOT_UPDATABLE_FIELDS.includes(key))) {
     return false
   }
 
@@ -71,7 +71,7 @@ export const Announcements: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'status', 'scheduledAt', 'author'],
-    description: 'Scheduled messages sent by the bot to selected students.',
+    description: 'Scheduled messages sent by the bot to selected learners.',
   },
   access: {
     read: canReadAnnouncements,
@@ -111,7 +111,7 @@ export const Announcements: CollectionConfig = {
       required: true,
       maxLength: 200,
       admin: {
-        description: 'Announcement title shown to students',
+        description: 'Announcement title shown to learners',
       },
     },
     {
@@ -161,30 +161,21 @@ export const Announcements: CollectionConfig = {
       },
     },
     {
-      name: 'targetClasses',
-      type: 'relationship',
-      relationTo: 'classes',
-      hasMany: true,
-      admin: {
-        description: 'Target classes (empty = all, if no paths/students set)',
-      },
-    },
-    {
       name: 'targetPaths',
       type: 'relationship',
       relationTo: 'paths',
       hasMany: true,
       admin: {
-        description: 'Target paths (empty = all, if no classes/students set)',
+        description: 'Target paths (empty = all learners)',
       },
     },
     {
-      name: 'targetStudents',
+      name: 'targetLearners',
       type: 'relationship',
-      relationTo: 'students',
+      relationTo: 'learners',
       hasMany: true,
       admin: {
-        description: 'Target individual students (overrides classes/paths)',
+        description: 'Target individual learners (overrides paths; empty = all or filtered by paths)',
       },
     },
     {

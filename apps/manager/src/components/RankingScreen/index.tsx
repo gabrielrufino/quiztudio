@@ -27,7 +27,7 @@ export default function RankingScreen(props: AdminViewServerProps) {
             color: 'var(--theme-elevation-900)',
           }}
         >
-          🏆 Ranking dos Estudantes
+          🏆 Learner Ranking
         </span>
 
         <RankingScreenClient />

@@ -22,7 +22,7 @@ export const ContestEntries: CollectionConfig = {
   },
   indexes: [
     {
-      fields: ['contest', 'student'],
+      fields: ['contest', 'learner'],
       unique: true,
     },
   ],
@@ -47,12 +47,12 @@ export const ContestEntries: CollectionConfig = {
       },
     },
     {
-      name: 'student',
+      name: 'learner',
       type: 'relationship',
-      relationTo: 'students',
+      relationTo: 'learners',
       required: true,
       admin: {
-        description: 'The student',
+        description: 'The learner',
       },
     },
     {
@@ -60,7 +60,7 @@ export const ContestEntries: CollectionConfig = {
       type: 'date',
       defaultValue: () => new Date().toISOString(),
       admin: {
-        description: 'When the student joined',
+        description: 'When the learner joined',
       },
     },
     {
