@@ -1,9 +1,7 @@
 import type { AnswersClient } from '../clients/answers.client'
 import type { BotConfigClient } from '../clients/bot-config.client'
-import type { ContestEntriesClient } from '../clients/contest-entries.client'
-import type { ContestsClient } from '../clients/contests.client'
-import type { QuestionsClient } from '../clients/questions.client'
 import type { LearnersClient } from '../clients/learners.client'
+import type { QuestionsClient } from '../clients/questions.client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setupPollAnswerHandler } from './poll-answer.handler'
 

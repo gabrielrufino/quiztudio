@@ -1,6 +1,6 @@
 import { BotConfigClient } from '../clients/bot-config.client'
-import { ReminderSettingsClient } from '../clients/reminder-settings.client'
 import { LearnersClient } from '../clients/learners.client'
+import { ReminderSettingsClient } from '../clients/reminder-settings.client'
 import { bot } from '../config/bot'
 import { logger } from '../config/logger'
 import { Job } from './job'

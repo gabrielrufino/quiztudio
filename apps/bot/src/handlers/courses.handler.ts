@@ -1,6 +1,6 @@
+import type { LearnersClient } from '../clients/learners.client'
 import type { PathsClient } from '../clients/paths.client'
 import type { QuestionsClient } from '../clients/questions.client'
-import type { LearnersClient } from '../clients/learners.client'
 import process from 'node:process'
 import { InlineKeyboard } from 'grammy'
 import { bot } from '../config/bot'

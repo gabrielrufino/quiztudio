@@ -67,6 +67,11 @@ jobs:
     defaults:
       run:
         working-directory: apps/manager
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

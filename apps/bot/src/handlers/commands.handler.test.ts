@@ -100,7 +100,7 @@ describe('setupCommandsHandlers', () => {
         telegramId: 777,
         displayName: 'Newbie',
       })
-      expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Welcome to the quiz bot'))
+      expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Welcome to the quiz bot'), { reply_markup: mockKeyboard })
     })
 
     it('should handle API errors gracefully', async () => {

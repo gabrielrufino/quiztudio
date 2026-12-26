@@ -7,7 +7,7 @@ vi.mock('../config/bot', () => ({
   },
 }))
 
-describe('AnnouncementJob', () => {
+describe('announcementJob', () => {
   let job: AnnouncementJob
 
   beforeEach(() => {

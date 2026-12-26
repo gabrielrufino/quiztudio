@@ -1,4 +1,3 @@
-import type { Context } from 'grammy'
 import type { LearnersClient } from '../clients/learners.client'
 import process from 'node:process'
 import { bot } from '../config/bot'
