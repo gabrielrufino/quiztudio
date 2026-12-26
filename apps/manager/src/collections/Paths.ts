@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { isAuthenticated } from '../access/isAuthenticated'
-import { isAuthorOrAdminOrCoordinator } from '../access/isAuthorOrAdminOrCoordinator'
+import { isAdmin } from '../access/isAdmin'
+import { isAuthorOrAdmin } from '../access/isAuthorOrAdmin'
 
 export const Paths: CollectionConfig = {
   slug: 'paths',
@@ -11,8 +12,8 @@ export const Paths: CollectionConfig = {
   access: {
     read: isAuthenticated,
     create: isAuthenticated,
-    update: isAuthorOrAdminOrCoordinator,
-    delete: isAuthorOrAdminOrCoordinator,
+    update: isAuthorOrAdmin,
+    delete: isAuthorOrAdmin,
   },
   versions: {
     drafts: true,
@@ -173,11 +174,11 @@ export const Paths: CollectionConfig = {
         {
           name: 'user',
           type: 'relationship',
-          relationTo: 'students',
+          relationTo: 'learners',
           required: true,
           hasMany: false,
           admin: {
-            description: 'Student whose progress is being tracked',
+            description: 'Learner whose progress is being tracked',
           },
         },
         {

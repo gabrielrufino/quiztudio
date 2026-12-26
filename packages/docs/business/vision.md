@@ -2,26 +2,31 @@
 
 ## Problema
 
-Alunos precisam praticar conteúdo de forma recorrente, mas a prática costuma ficar parada entre as aulas. Professores e coordenadores têm pouca visibilidade sobre quem está estudando e onde há dificuldade.
+Criadores de conteúdo precisam de uma forma simples e acessível de engajar pessoas no aprendizado de assuntos específicos — seja programação, idiomas, matemática ou qualquer outro tema. Ferramentas existentes são ou genéricas demais (flashcards sem gamificação) ou caras demais (plataformas LMS corporativas).
 
 ## Proposta
 
-O Quiztudio organiza o conteúdo em **trilhas** (paths), divididas em **seções** e **lições**. O aluno estuda pelo Telegram, respondendo questões de múltipla escolha por meio de enquetes de quiz. Cada acerto contribui para o progresso, para o XP e para o ranking da turma.
+O Quiztudio é uma plataforma **open-source** para criar bots de quiz no Telegram com trilhas de aprendizado. Cada instalação do Quiztudio pode ser um bot temático diferente: um bot de JavaScript, um de inglês, um de matemática, etc.
 
-O professor e o coordenador acompanham o progresso das turmas pelo painel administrativo (Payload CMS).
+O conteúdo é organizado em **trilhas** (paths), divididas em **seções** e **lições**. O aprendiz estuda pelo Telegram, respondendo questões de múltipla escolha por meio de enquetes de quiz. Cada acerto contribui para o progresso, para o XP e para o ranking global.
+
+O criador acompanha o progresso dos aprendizes e gerencia o conteúdo pelo painel administrativo (Payload CMS).
 
 ## Escopo atual
 
-- Cadastro de instituição, usuários (administrador, coordenador, professor), turmas, alunos e trilhas.
+- Auto-registro de aprendizes via Telegram (comando `/start`).
+- Cadastro de trilhas com seções e lições.
 - Cadastro de questões com 2 a 5 opções, sendo exatamente uma correta.
-- Vínculo do aluno ao Telegram com código de convite enviado por e-mail.
 - Estudo por trilha: seções e lições em ordem, com critérios de conclusão.
-- Lembretes de estudo configuráveis: coordenadores/admins definem dias, horários e mensagem para lembrar alunos que não completaram lições.
-- Sistema de XP e sequência de dias.
-- Ranking por turma, por trilha ou geral, visível no bot e no painel.
+- Lembretes de estudo configuráveis.
+- Sistema de XP e sequência de dias (streak).
+- Ranking global ou por trilha.
+- Concursos (competições temporizadas) com multiplicador de XP.
+- Comunicados agendados para aprendizes.
 
 ## Fora do escopo atual
 
-- Conteúdo criado pelo próprio aluno.
+- Conteúdo criado pelo próprio aprendiz.
 - Pagamento ou cobrança.
-- Aplicativo próprio. O canal do aluno é o Telegram.
+- Aplicativo próprio. O canal do aprendiz é o Telegram.
+- Multi-tenant (uma instalação = um bot).

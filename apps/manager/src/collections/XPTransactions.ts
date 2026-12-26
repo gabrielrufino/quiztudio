@@ -1,7 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAuthenticated } from '../access/isAuthenticated'
 import { isAdmin } from '../access/isAdmin'
-import { isAdminOrCoordinator } from '../access/isAdminOrCoordinator'
 import { isBot } from '../access/isBot'
 
 export const XPTransactions: CollectionConfig = {
@@ -13,7 +12,7 @@ export const XPTransactions: CollectionConfig = {
   access: {
     read: isAuthenticated,
     create: isBot,
-    update: isAdminOrCoordinator,
+    update: isAdmin,
     delete: isAdmin,
   },
   admin: {
@@ -25,11 +24,11 @@ export const XPTransactions: CollectionConfig = {
     {
       name: 'user',
       type: 'relationship',
-      relationTo: 'students',
+      relationTo: 'learners',
       required: true,
       hasMany: false,
       admin: {
-        description: 'Student who earned or spent XP.',
+        description: 'Learner who earned or spent XP.',
       },
     },
     {
@@ -70,17 +69,17 @@ export const XPTransactions: CollectionConfig = {
         if (operation !== 'create') return
 
         const transaction = doc as { user: string; amount: number }
-        const studentId =
+        const learnerId =
           typeof transaction.user === 'object'
             ? (transaction.user as { id: string }).id
             : transaction.user
 
-        if (!studentId) return
+        if (!learnerId) return
 
-        // Recompute totalXP from all transactions for this student
+        // Recompute totalXP from all transactions for this learner
         const allTx = await req.payload.find({
           collection: 'xp-transactions',
-          where: { user: { equals: studentId } },
+          where: { user: { equals: learnerId } },
           pagination: false,
           depth: 0,
         })
@@ -91,8 +90,8 @@ export const XPTransactions: CollectionConfig = {
         )
 
         await req.payload.update({
-          collection: 'students',
-          id: studentId,
+          collection: 'learners',
+          id: learnerId,
           data: { totalXP },
         })
       },

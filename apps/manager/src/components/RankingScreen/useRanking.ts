@@ -8,7 +8,6 @@ interface RankingEntry {
   totalXP: number
   position: number
   streak: number
-  classNames: string[]
 }
 
 interface UseRankingReturn {
@@ -18,7 +17,7 @@ interface UseRankingReturn {
   refetch: () => void
 }
 
-export function useRanking(classId?: string): UseRankingReturn {
+export function useRanking(pathId?: string): UseRankingReturn {
   const [data, setData] = useState<RankingEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -28,15 +27,15 @@ export function useRanking(classId?: string): UseRankingReturn {
     let cancelled = false
 
     const params = new URLSearchParams()
-    if (classId) {
-      params.set('class_id', classId)
+    if (pathId) {
+      params.set('path_id', pathId)
     }
 
     const controller = new AbortController()
 
-    fetch(`/api/students/leaderboard?${params.toString()}`, { signal: controller.signal })
+    fetch(`/api/learners/leaderboard?${params.toString()}`, { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error('Erro ao carregar ranking')
+        if (!res.ok) throw new Error('Error loading ranking')
         return res.json()
       })
       .then((json: RankingEntry[]) => {
@@ -50,7 +49,7 @@ export function useRanking(classId?: string): UseRankingReturn {
         if (!cancelled && err.name !== 'AbortError') {
           setData([])
           setLoading(false)
-          setError(err instanceof Error ? err.message : 'Erro desconhecido')
+          setError(err instanceof Error ? err.message : 'Unknown error')
         }
       })
 
@@ -58,7 +57,7 @@ export function useRanking(classId?: string): UseRankingReturn {
       cancelled = true
       controller.abort()
     }
-  }, [classId, refetchKey])
+  }, [pathId, refetchKey])
 
   const refetch = () => {
     setRefetchKey((prev) => prev + 1)

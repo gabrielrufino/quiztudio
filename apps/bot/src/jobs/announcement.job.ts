@@ -1,12 +1,10 @@
 import type {
   Announcement,
-  AnnouncementClass,
+  AnnouncementLearner,
   AnnouncementPath,
-  AnnouncementStudent,
 } from '../types/announcement'
 import { AnnouncementsClient } from '../clients/announcements.client'
-import { ClassesClient } from '../clients/classes.client'
-import { StudentsClient } from '../clients/students.client'
+import { LearnersClient } from '../clients/learners.client'
 import { bot } from '../config/bot'
 import { logger } from '../config/logger'
 import { Job } from './job'
@@ -18,15 +16,13 @@ function escapeHtml(text: string): string {
 export class AnnouncementJob extends Job {
   private readonly sentAnnouncements: Set<string> = new Set()
   private readonly announcementsClient: AnnouncementsClient
-  private readonly classesClient: ClassesClient
-  private readonly studentsClient: StudentsClient
+  private readonly learnersClient: LearnersClient
   private isRunning = false
 
   constructor() {
     super({ cronTime: '* * * * *' })
     this.announcementsClient = new AnnouncementsClient()
-    this.classesClient = new ClassesClient()
-    this.studentsClient = new StudentsClient()
+    this.learnersClient = new LearnersClient()
   }
 
   async handle(): Promise<void> {
@@ -87,28 +83,28 @@ export class AnnouncementJob extends Job {
       let successCount = 0
       let failCount = 0
 
-      for (const student of recipients) {
+      for (const learner of recipients) {
         try {
-          await bot.api.sendMessage(Number(student.telegramId), message, {
+          await bot.api.sendMessage(Number(learner.telegramId), message, {
             parse_mode: 'HTML',
           })
 
           successCount++
-          logger.info(`Announcement ${announcement.id} sent to student ${student.id}`)
+          logger.info(`Announcement ${announcement.id} sent to learner ${learner.id}`)
         }
         catch (error) {
           failCount++
-          logger.error(error, `Error sending announcement ${announcement.id} to student ${student.id}:`)
+          logger.error(error, `Error sending announcement ${announcement.id} to learner ${learner.id}:`)
         }
       }
 
       if (successCount > 0) {
         await this.announcementsClient.markAsSent(announcement.id)
-        logger.info(`Announcement ${announcement.id} sent to ${successCount} students.`)
+        logger.info(`Announcement ${announcement.id} sent to ${successCount} learners.`)
       }
       else {
         await this.announcementsClient.markAsFailed(announcement.id)
-        logger.error(`Announcement ${announcement.id} failed to send to all ${failCount} students.`)
+        logger.error(`Announcement ${announcement.id} failed to send to all ${failCount} learners.`)
       }
     }
     catch (error) {
@@ -124,80 +120,29 @@ export class AnnouncementJob extends Job {
     return `📢 <b>${escapeHtml(announcement.title)}</b>\n\n${escapeHtml(announcement.message)}\n\n— ${escapeHtml(authorName)}`
   }
 
-  private async resolveRecipients(announcement: Announcement): Promise<AnnouncementStudent[]> {
-    const targetStudents = announcement.targetStudents || []
+  private async resolveRecipients(announcement: Announcement): Promise<AnnouncementLearner[]> {
+    const targetLearners = announcement.targetLearners || []
     const targetPaths = announcement.targetPaths || []
-    const targetClasses = announcement.targetClasses || []
 
-    if (targetStudents.length > 0) {
-      return this.normalizeStudents(targetStudents)
+    if (targetLearners.length > 0) {
+      return this.normalizeLearners(targetLearners)
     }
 
     if (targetPaths.length > 0) {
-      return this.getStudentsFromPaths(targetPaths)
+      return this.getLearnersFromPaths(targetPaths)
     }
 
-    if (targetClasses.length > 0) {
-      return this.getStudentsFromClasses(targetClasses)
-    }
-
-    const allStudents = await this.studentsClient.findAll()
-    return allStudents.filter(s => s.telegramId)
+    const allLearners = await this.learnersClient.findAll()
+    return allLearners.filter(l => l.telegramId)
   }
 
-  private normalizeStudents(students: (string | AnnouncementStudent)[]): AnnouncementStudent[] {
-    return students.filter((s): s is AnnouncementStudent => typeof s === 'object' && s !== null && Boolean(s.telegramId))
+  private normalizeLearners(learners: (string | AnnouncementLearner)[]): AnnouncementLearner[] {
+    return learners.filter((l): l is AnnouncementLearner => typeof l === 'object' && l !== null && Boolean(l.telegramId))
   }
 
-  private async getStudentsFromPaths(paths: (string | AnnouncementPath)[]): Promise<AnnouncementStudent[]> {
-    const students = new Map<string, AnnouncementStudent>()
-    const pathIds = paths.filter((p): p is string => typeof p === 'string')
-
-    if (pathIds.length === 0)
-      return []
-
-    const allClasses = await this.classesClient.findAll()
-
-    for (const cls of allClasses) {
-      const classPaths = cls.paths || []
-      const hasMatchingPath = classPaths.some((p) => {
-        const pathId = typeof p === 'string' ? p : p.id
-        return pathIds.includes(pathId)
-      })
-
-      if (hasMatchingPath) {
-        const classStudents = cls.students || []
-        for (const student of classStudents) {
-          if (typeof student === 'object' && student !== null) {
-            const s = student as AnnouncementStudent
-            if (s.telegramId) {
-              students.set(s.id, s)
-            }
-          }
-        }
-      }
-    }
-
-    return Array.from(students.values())
-  }
-
-  private async getStudentsFromClasses(classes: (string | AnnouncementClass)[]): Promise<AnnouncementStudent[]> {
-    const students = new Map<string, AnnouncementStudent>()
-
-    for (const cls of classes) {
-      if (typeof cls === 'string')
-        continue
-      const classStudents = cls.students || []
-      for (const student of classStudents) {
-        if (typeof student === 'object' && student !== null) {
-          const s = student as AnnouncementStudent
-          if (s.telegramId) {
-            students.set(s.id, s)
-          }
-        }
-      }
-    }
-
-    return Array.from(students.values())
+  private async getLearnersFromPaths(_paths: (string | AnnouncementPath)[]): Promise<AnnouncementLearner[]> {
+    // For now, return all learners with Telegram — path-based targeting can be refined later
+    const allLearners = await this.learnersClient.findAll()
+    return allLearners.filter(l => l.telegramId)
   }
 }

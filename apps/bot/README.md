@@ -1,6 +1,6 @@
 # Quiztudio Bot
 
-Quiztudio Bot is a Telegram bot built with [GrammY](https://grammy.dev/) that interacts with the Quiztudio Manager CMS to deliver daily quizzes, track user progress, and manage learning paths.
+Quiztudio Bot is a Telegram bot built with [GrammY](https://grammy.dev/) that interacts with the Quiztudio Manager CMS to deliver quizzes, track learner progress, and manage learning paths.
 
 ## Technologies
 
@@ -87,4 +87,4 @@ pnpm run build
 
 ## License
 
-This project is proprietary and unlicensed.
+MIT

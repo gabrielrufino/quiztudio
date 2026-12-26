@@ -34,14 +34,14 @@ E erros da tentativa < 5
 Ao chegar a 5 erros na tentativa, a lição é reiniciada:
 
 - os contadores de tentativas e acertos voltam a zero, e uma nova tentativa começa;
-- o bot avisa o aluno;
+- o bot avisa o aprendiz;
 - nenhum XP é concedido.
 
-Nas próximas questões, o sistema ignora as respostas da tentativa anterior. Por isso, perguntas que o aluno já respondeu podem voltar.
+Nas próximas questões, o sistema ignora as respostas da tentativa anterior. Por isso, perguntas que o aprendiz já respondeu podem voltar.
 
 ## Escolha da lição atual
 
-O aluno avança para a primeira lição ainda não concluída, na ordem das seções e das lições.
+O aprendiz avança para a primeira lição ainda não concluída, na ordem das seções e das lições.
 
 - Seções são percorridas pela ordem (`order`).
 - Dentro de uma seção, as lições são percorridas pela ordem (`order`).
@@ -49,7 +49,7 @@ O aluno avança para a primeira lição ainda não concluída, na ordem das seç
 
 ## Identificador da lição
 
-Cada lição tem uma chave: `trilha|seção|ordem` (ex.: `65f1…|hidratacao|1`).
+Cada lição tem uma chave: `trilha|seção|ordem` (ex.: `65f1…|variables|1`).
 
 Consequências:
 
@@ -69,7 +69,7 @@ stateDiagram-v2
     Concluida --> [*]
 ```
 
-A conclusão fica gravada no campo `completedAt` da lição, no progresso do aluno.
+A conclusão fica gravada no campo `completedAt` da lição, no progresso do aprendiz.
 
 ## Comportamento a validar ⚠️
 

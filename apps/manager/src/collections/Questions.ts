@@ -1,6 +1,7 @@
 import type { CollectionConfig, Payload } from 'payload'
 import { isAuthenticated } from '../access/isAuthenticated'
-import { isAuthorOrAdminOrCoordinator } from '../access/isAuthorOrAdminOrCoordinator'
+import { isAdmin } from '../access/isAdmin'
+import { isAuthorOrAdmin } from '../access/isAuthorOrAdmin'
 import { canDeleteQuestion } from '../access/canDeleteQuestion'
 
 type Option = {
@@ -38,20 +39,20 @@ function extractLessonRef(req: any): { lessonKey: string | null; pathId: string 
 }
 
 /**
- * Finds a student by Telegram ID and returns their user ID along with
+ * Finds a learner by Telegram ID and returns their user ID along with
  * the IDs of all questions they have already answered.
- * Returns null if no student matches the given Telegram ID.
+ * Returns null if no learner matches the given Telegram ID.
  */
-async function findStudentByTelegram(payload: Payload, tgId: number | string) {
-  const studentRes = await payload.find({
-    collection: 'students',
+async function findLearnerByTelegram(payload: Payload, tgId: number | string) {
+  const learnerRes = await payload.find({
+    collection: 'learners',
     where: { telegramId: { equals: String(tgId) } },
     depth: 0,
   })
 
-  if (studentRes.docs.length === 0) return null
+  if (learnerRes.docs.length === 0) return null
 
-  const user = studentRes.docs[0]
+  const user = learnerRes.docs[0]
   const answersRes = await payload.find({
     collection: 'answers',
     where: { user: { equals: user.id } },
@@ -296,7 +297,7 @@ export const Questions: CollectionConfig = {
   access: {
     read: isAuthenticated,
     create: isAuthenticated,
-    update: isAuthorOrAdminOrCoordinator,
+    update: isAuthorOrAdmin,
     delete: canDeleteQuestion,
   },
   versions: {
@@ -333,10 +334,10 @@ export const Questions: CollectionConfig = {
             return Response.json({ error: 'Invalid Telegram ID.' }, { status: 400 })
           }
 
-          const student = await findStudentByTelegram(req.payload, tgId)
-          if (student) {
-            userId = student.id
-            answeredIds = student.answeredIds
+          const learner = await findLearnerByTelegram(req.payload, tgId)
+          if (learner) {
+            userId = learner.id
+            answeredIds = learner.answeredIds
           }
         }
 

@@ -1,10 +1,10 @@
 import { getDb } from '@/lib/db'
 
 /**
- * Handler for GET /students/:studentId/balance — returns the student's XP total
+ * Handler for GET /learners/:learnerId/balance — returns the learner's XP total
  * aggregated from the xp-transactions collection.
  */
-export async function balanceHandler(request: any, studentId: string): Promise<Response> {
+export async function balanceHandler(request: any, learnerId: string): Promise<Response> {
   try {
     if (!request.user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -15,7 +15,7 @@ export async function balanceHandler(request: any, studentId: string): Promise<R
 
     const result = await xpCollection
       .aggregate([
-        { $match: { user: studentId } },
+        { $match: { user: learnerId } },
         {
           $group: {
             _id: null,

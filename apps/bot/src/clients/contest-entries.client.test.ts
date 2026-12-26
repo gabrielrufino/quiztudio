@@ -16,27 +16,27 @@ describe(ContestEntriesClient.name, () => {
 
   describe(ContestEntriesClient.prototype.create.name, () => {
     it('should create a contest entry', async () => {
-      const mockEntry = { id: 'ce1', contest: 'c1', student: 's1', score: 0 }
+      const mockEntry = { id: 'ce1', contest: 'c1', learner: 'l1', score: 0 }
       vi.spyOn((client as any).client, 'post').mockResolvedValue({ data: mockEntry })
 
-      const result = await client.create({ contest: 'c1', student: 's1' })
+      const result = await client.create({ contest: 'c1', learner: 'l1' })
       expect(result).toEqual(mockEntry)
     })
   })
 
-  describe(ContestEntriesClient.prototype.findByContestAndStudent.name, () => {
+  describe(ContestEntriesClient.prototype.findByContestAndLearner.name, () => {
     it('should return entry when found', async () => {
-      const mockEntry = { id: 'ce1', contest: 'c1', student: 's1', score: 5 }
+      const mockEntry = { id: 'ce1', contest: 'c1', learner: 'l1', score: 5 }
       vi.spyOn((client as any).client, 'get').mockResolvedValue({ data: { docs: [mockEntry] } })
 
-      const result = await client.findByContestAndStudent('c1', 's1')
+      const result = await client.findByContestAndLearner('c1', 'l1')
       expect(result).toEqual(mockEntry)
     })
 
     it('should return null when no entry exists', async () => {
       vi.spyOn((client as any).client, 'get').mockResolvedValue({ data: { docs: [] } })
 
-      const result = await client.findByContestAndStudent('c1', 's1')
+      const result = await client.findByContestAndLearner('c1', 'l1')
       expect(result).toBeNull()
     })
   })
@@ -51,12 +51,12 @@ describe(ContestEntriesClient.name, () => {
     })
   })
 
-  describe(ContestEntriesClient.prototype.findActiveByStudent.name, () => {
-    it('should return active contest entries for student', async () => {
-      const mockEntries = [{ id: 'ce1', contest: 'c1', student: 's1' }]
+  describe(ContestEntriesClient.prototype.findActiveByLearner.name, () => {
+    it('should return active contest entries for learner', async () => {
+      const mockEntries = [{ id: 'ce1', contest: 'c1', learner: 'l1' }]
       vi.spyOn((client as any).client, 'get').mockResolvedValue({ data: { docs: mockEntries } })
 
-      const result = await client.findActiveByStudent('s1')
+      const result = await client.findActiveByLearner('l1')
       expect(result).toEqual(mockEntries)
     })
   })

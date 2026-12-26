@@ -59,153 +59,149 @@ export type SupportedTimezones =
   | 'Pacific/Guam'
   | 'Pacific/Noumea'
   | 'Pacific/Auckland'
-  | 'Pacific/Fiji'
+  | 'Pacific/Fiji';
 
 export interface Config {
   auth: {
-    users: UserAuthOperations
-  }
-  blocks: {}
+    users: UserAuthOperations;
+  };
+  blocks: {};
   collections: {
-    users: User
-    media: Media
-    questions: Question
-    students: Student
-    answers: Answer
-    classes: Class
-    paths: Path
-    'xp-transactions': XpTransaction
-    'reminder-settings': ReminderSetting
-    contests: Contest
-    'contest-entries': ContestEntry
-    announcements: Announcement
-    'payload-kv': PayloadKv
-    'payload-locked-documents': PayloadLockedDocument
-    'payload-preferences': PayloadPreference
-    'payload-migrations': PayloadMigration
-  }
-  collectionsJoins: {}
+    users: User;
+    media: Media;
+    questions: Question;
+    learners: Learner;
+    answers: Answer;
+    paths: Path;
+    'xp-transactions': XpTransaction;
+    'reminder-settings': ReminderSetting;
+    contests: Contest;
+    'contest-entries': ContestEntry;
+    announcements: Announcement;
+    'payload-kv': PayloadKv;
+    'payload-locked-documents': PayloadLockedDocument;
+    'payload-preferences': PayloadPreference;
+    'payload-migrations': PayloadMigration;
+  };
+  collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>
-    media: MediaSelect<false> | MediaSelect<true>
-    questions: QuestionsSelect<false> | QuestionsSelect<true>
-    students: StudentsSelect<false> | StudentsSelect<true>
-    answers: AnswersSelect<false> | AnswersSelect<true>
-    classes: ClassesSelect<false> | ClassesSelect<true>
-    paths: PathsSelect<false> | PathsSelect<true>
-    'xp-transactions': XpTransactionsSelect<false> | XpTransactionsSelect<true>
-    'reminder-settings': ReminderSettingsSelect<false> | ReminderSettingsSelect<true>
-    contests: ContestsSelect<false> | ContestsSelect<true>
-    'contest-entries': ContestEntriesSelect<false> | ContestEntriesSelect<true>
-    announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>
-    'payload-locked-documents':
-      | PayloadLockedDocumentsSelect<false>
-      | PayloadLockedDocumentsSelect<true>
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>
-  }
+    users: UsersSelect<false> | UsersSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    questions: QuestionsSelect<false> | QuestionsSelect<true>;
+    learners: LearnersSelect<false> | LearnersSelect<true>;
+    answers: AnswersSelect<false> | AnswersSelect<true>;
+    paths: PathsSelect<false> | PathsSelect<true>;
+    'xp-transactions': XpTransactionsSelect<false> | XpTransactionsSelect<true>;
+    'reminder-settings': ReminderSettingsSelect<false> | ReminderSettingsSelect<true>;
+    contests: ContestsSelect<false> | ContestsSelect<true>;
+    'contest-entries': ContestEntriesSelect<false> | ContestEntriesSelect<true>;
+    announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
+    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+  };
   db: {
-    defaultIDType: string
-  }
-  fallbackLocale: null
+    defaultIDType: string;
+  };
+  fallbackLocale: null;
   globals: {
-    institution: Institution
-  }
+    'bot-config': BotConfig;
+  };
   globalsSelect: {
-    institution: InstitutionSelect<false> | InstitutionSelect<true>
-  }
-  locale: null
+    'bot-config': BotConfigSelect<false> | BotConfigSelect<true>;
+  };
+  locale: null;
   widgets: {
-    collections: CollectionsWidget
-  }
-  user: User
+    collections: CollectionsWidget;
+  };
+  user: User;
   jobs: {
-    tasks: unknown
-    workflows: unknown
-  }
+    tasks: unknown;
+    workflows: unknown;
+  };
 }
 export interface UserAuthOperations {
   forgotPassword: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
   login: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
   registerFirstUser: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
   unlock: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: string
-  name: string
-  role: 'admin' | 'coordinator' | 'teacher' | 'bot'
-  updatedAt: string
-  createdAt: string
-  enableAPIKey?: boolean | null
-  apiKey?: string | null
-  apiKeyIndex?: string | null
-  email: string
-  resetPasswordToken?: string | null
-  resetPasswordExpiration?: string | null
-  salt?: string | null
-  hash?: string | null
-  loginAttempts?: number | null
-  lockUntil?: string | null
+  id: string;
+  name: string;
+  role: 'admin' | 'author' | 'bot';
+  updatedAt: string;
+  createdAt: string;
+  enableAPIKey?: boolean | null;
+  apiKey?: string | null;
+  apiKeyIndex?: string | null;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
   sessions?:
     | {
-        id: string
-        createdAt?: string | null
-        expiresAt: string
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
       }[]
-    | null
-  password?: string | null
-  collection: 'users'
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
-  id: string
-  alt: string
-  updatedAt: string
-  createdAt: string
-  url?: string | null
-  thumbnailURL?: string | null
-  filename?: string | null
-  mimeType?: string | null
-  filesize?: number | null
-  width?: number | null
-  height?: number | null
-  focalX?: number | null
-  focalY?: number | null
+  id: string;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "questions".
  */
 export interface Question {
-  id: string
+  id: string;
   /**
    * User who created this question
    */
-  author?: (string | null) | User
+  author?: (string | null) | User;
   /**
    * The question text
    */
-  description: string
+  description: string;
   /**
    * Answer options — mark exactly one as correct
    */
@@ -213,122 +209,94 @@ export interface Question {
     /**
      * Option text
      */
-    text: string
+    text: string;
     /**
      * Mark this as the correct answer
      */
-    isCorrect?: boolean | null
-    id?: string | null
-  }[]
+    isCorrect?: boolean | null;
+    id?: string | null;
+  }[];
   /**
    * Lessons this question belongs to (composite key: pathId|sectionSlug|order)
    */
   lessonKeys?:
     | {
-        ref: string
-        id?: string | null
+        ref: string;
+        id?: string | null;
       }[]
-    | null
-  updatedAt: string
-  createdAt: string
-  _status?: ('draft' | 'published') | null
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "students".
+ * via the `definition` "learners".
  */
-export interface Student {
-  id: string
-  displayName: string
-  fullName: string
+export interface Learner {
+  id: string;
+  displayName: string;
+  avatar?: (string | null) | Media;
   /**
-   * Optional student registration number.
+   * Telegram user ID — set automatically when the learner joins via the bot.
    */
-  matricula?: string | null
-  avatar?: (string | null) | Media
-  email: string
+  telegramId?: number | null;
   /**
-   * Telegram user ID — used for authentication and fast lookups.
+   * Consecutive days the learner has answered questions.
    */
-  telegramId?: number | null
+  streak?: number | null;
   /**
-   * Consecutive days the student has answered questions.
+   * Last date the learner answered a question.
    */
-  streak?: number | null
+  lastActiveDate?: string | null;
   /**
-   * Last date the student answered a question.
+   * Cached total XP earned by the learner.
    */
-  lastActiveDate?: string | null
+  totalXP?: number | null;
   /**
-   * Cached total XP earned by the student.
+   * Ranking position across all learners.
    */
-  totalXP?: number | null
-  /**
-   * Ranking position across all students.
-   */
-  leaderboardPosition?: number | null
-  classes?: (string | Class)[] | null
-  inviteCodeHash?: string | null
-  inviteCodeExpiresAt?: string | null
-  /**
-   * Date the invite code was used to link the Telegram account.
-   */
-  inviteCodeUsedAt?: string | null
-  updatedAt: string
-  createdAt: string
+  leaderboardPosition?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "classes".
+ * via the `definition` "answers".
  */
-export interface Class {
-  id: string
-  /**
-   * Class name
-   */
-  name: string
-  /**
-   * Class description
-   */
-  description?: string | null
-  /**
-   * Coordinator or teacher responsible for the class
-   */
-  teacher?: (string | null) | User
-  /**
-   * Students enrolled in this class
-   */
-  students?: (string | Student)[] | null
-  /**
-   * Paths available in this class
-   */
-  paths?: (string | Path)[] | null
-  updatedAt: string
-  createdAt: string
+export interface Answer {
+  id: string;
+  poll_id: string;
+  question: string | Question;
+  user: string | Learner;
+  selected_option?: number | null;
+  is_correct?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "paths".
  */
 export interface Path {
-  id: string
+  id: string;
   /**
    * User who created this learning path
    */
-  author?: (string | null) | User
+  author?: (string | null) | User;
   /**
    * Display name of the learning path (e.g., "Cuidados com a Saúde")
    */
-  title: string
+  title: string;
   /**
    * Short description shown to users
    */
-  description?: string | null
+  description?: string | null;
   /**
    * Only one active path should exist at a time.
    * Mark this as the primary learning path.
    */
-  isActive?: boolean | null
+  isActive?: boolean | null;
   /**
    * Section structure within this learning path
    */
@@ -337,27 +305,27 @@ export interface Path {
         /**
          * Section name (e.g., "Hydration")
          */
-        title: string
+        title: string;
         /**
          * Friendly identifier for future URLs
          */
-        slug?: string | null
+        slug?: string | null;
         /**
          * Emoji or icon representing this section
          */
-        themeIcon?: string | null
+        themeIcon?: string | null;
         /**
          * Brief section description
          */
-        description?: string | null
+        description?: string | null;
         /**
          * Position within the path (lower = first)
          */
-        order: number
+        order: number;
         /**
          * XP bonus awarded once per student who completes any lesson in this section for the first time.
          */
-        xpReward?: number | null
+        xpReward?: number | null;
         /**
          * Lessons belonging to this section
          */
@@ -366,143 +334,119 @@ export interface Path {
               /**
                * Lesson title (e.g., "Water and human body")
                */
-              title: string
+              title: string;
               /**
                * Position within the section (lower = earlier)
                */
-              order: number
+              order: number;
               /**
                * XP awarded upon lesson completion.
                */
-              xpReward: number
-              id?: string | null
+              xpReward: number;
+              id?: string | null;
             }[]
-          | null
-        id?: string | null
+          | null;
+        id?: string | null;
       }[]
-    | null
+    | null;
   /**
    * Individual progress for each student in this learning path
    */
   usersProgress?:
     | {
         /**
-         * Student whose progress is being tracked
+         * Learner whose progress is being tracked
          */
-        user: string | Student
+        user: string | Learner;
         lessonStats?:
           | {
               /**
                * Composite key: pathId|sectionSlug|order
                */
-              lessonKey: string
+              lessonKey: string;
               /**
                * Number of questions answered in this lesson
                */
-              questionsAttempted?: number | null
+              questionsAttempted?: number | null;
               /**
                * Number of correct answers in this lesson
                */
-              questionsCorrect?: number | null
+              questionsCorrect?: number | null;
               /**
                * When the current attempt at this lesson started. Answers before this date are ignored.
                */
-              attemptStartedAt?: string | null
+              attemptStartedAt?: string | null;
               /**
                * When the lesson was completed
                */
-              completedAt?: string | null
-              id?: string | null
+              completedAt?: string | null;
+              id?: string | null;
             }[]
-          | null
+          | null;
         /**
          * Total number of questions answered by the user in this path
          */
-        questionsAnswered?: number | null
+        questionsAnswered?: number | null;
         /**
          * Current section order within the path (for hierarchical navigation)
          */
-        currentPathSectionOrder?: number | null
-        id?: string | null
+        currentPathSectionOrder?: number | null;
+        id?: string | null;
       }[]
-    | null
-  updatedAt: string
-  createdAt: string
-  _status?: ('draft' | 'published') | null
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "answers".
- */
-export interface Answer {
-  id: string
-  poll_id: string
-  question: string | Question
-  user: string | Student
-  /**
-   * Class associated with this answer session
-   */
-  class?: (string | null) | Class
-  selected_option?: number | null
-  is_correct?: boolean | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "xp-transactions".
  */
 export interface XpTransaction {
-  id: string
+  id: string;
   /**
-   * Student who earned or spent XP.
+   * Learner who earned or spent XP.
    */
-  user: string | Student
+  user: string | Learner;
   /**
    * Positive for XP earned, negative for penalties.
    */
-  amount: number
+  amount: number;
   /**
    * Reason for the XP transaction.
    */
-  reason:
-    | 'lesson_complete'
-    | 'section_bonus'
-    | 'path_bonus'
-    | 'daily_streak'
-    | 'contest_bonus'
-    | 'penalty'
+  reason: 'lesson_complete' | 'section_bonus' | 'path_bonus' | 'daily_streak' | 'contest_bonus' | 'penalty';
   /**
    * Raw data: lesson key, stats, breakdown.
    */
   context?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reminder-settings".
  */
 export interface ReminderSetting {
-  id: string
+  id: string;
   /**
-   * Enable or disable study reminders for all students.
+   * Enable or disable study reminders for all learners.
    */
-  enabled?: boolean | null
+  enabled?: boolean | null;
   /**
    * Days of the week when reminders should be sent.
    */
-  daysOfWeek: ('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[]
+  daysOfWeek: ('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[];
   /**
-   * Times (in the institution timezone) when reminders should be sent.
+   * Times (in the bot timezone) when reminders should be sent.
    */
   times: (
     | '00:00'
@@ -553,595 +497,552 @@ export interface ReminderSetting {
     | '22:30'
     | '23:00'
     | '23:30'
-  )[]
+  )[];
   /**
    * Custom reminder message. Leave empty to use the default message.
    */
-  message?: string | null
-  updatedAt: string
-  createdAt: string
+  message?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contests".
  */
 export interface Contest {
-  id: string
+  id: string;
   /**
-   * Contest display name (e.g., "Semana de Matemática")
+   * Contest display name (e.g., "JavaScript Week")
    */
-  name: string
+  name: string;
   /**
-   * Brief description shown to students
+   * Brief description shown to learners
    */
-  description?: string | null
+  description?: string | null;
   /**
    * Paths whose questions count in this contest
    */
-  paths: (string | Path)[]
-  /**
-   * Classes eligible to participate (empty = all classes)
-   */
-  classes?: (string | Class)[] | null
+  paths: (string | Path)[];
   /**
    * Contest start datetime
    */
-  startsAt: string
+  startsAt: string;
   /**
    * Contest end datetime
    */
-  endsAt: string
+  endsAt: string;
   /**
    * Multiplier applied to XP earned during contest (e.g., 1.5 = 50% bonus)
    */
-  xpMultiplier?: number | null
+  xpMultiplier?: number | null;
   /**
-   * Minimum questions a student must answer to appear on the leaderboard
+   * Minimum questions a learner must answer to appear on the leaderboard
    */
-  minQuestions?: number | null
+  minQuestions?: number | null;
   /**
    * Whether the contest is currently accepting participants
    */
-  isActive?: boolean | null
+  isActive?: boolean | null;
   /**
-   * Whether students can see the contest leaderboard
+   * Whether learners can see the contest leaderboard
    */
-  leaderboardVisible?: boolean | null
-  updatedAt: string
-  createdAt: string
+  leaderboardVisible?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contest-entries".
  */
 export interface ContestEntry {
-  id: string
+  id: string;
   /**
    * The contest
    */
-  contest: string | Contest
+  contest: string | Contest;
   /**
-   * The student
+   * The learner
    */
-  student: string | Student
+  learner: string | Learner;
   /**
-   * When the student joined
+   * When the learner joined
    */
-  joinedAt?: string | null
+  joinedAt?: string | null;
   /**
    * Contest score (correct answers × xpMultiplier)
    */
-  score?: number | null
+  score?: number | null;
   /**
    * Questions answered in this contest
    */
-  questionsAttempted?: number | null
+  questionsAttempted?: number | null;
   /**
    * Correct answers in this contest
    */
-  questionsCorrect?: number | null
+  questionsCorrect?: number | null;
   /**
    * Cached rank position
    */
-  leaderboardPosition?: number | null
-  updatedAt: string
-  createdAt: string
+  leaderboardPosition?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
- * Scheduled messages sent by the bot to selected students.
+ * Scheduled messages sent by the bot to selected learners.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "announcements".
  */
 export interface Announcement {
-  id: string
+  id: string;
   /**
-   * Announcement title shown to students
+   * Announcement title shown to learners
    */
-  title: string
+  title: string;
   /**
    * Announcement message body
    */
-  message: string
+  message: string;
   /**
    * When the announcement should be sent
    */
-  scheduledAt: string
+  scheduledAt: string;
   /**
    * Delivery status
    */
-  status: 'pending' | 'sent' | 'failed'
+  status: 'pending' | 'sent' | 'failed';
   /**
-   * Target classes (empty = all, if no paths/students set)
+   * Target paths (empty = all learners)
    */
-  targetClasses?: (string | Class)[] | null
+  targetPaths?: (string | Path)[] | null;
   /**
-   * Target paths (empty = all, if no classes/students set)
+   * Target individual learners (overrides paths; empty = all or filtered by paths)
    */
-  targetPaths?: (string | Path)[] | null
-  /**
-   * Target individual students (overrides classes/paths)
-   */
-  targetStudents?: (string | Student)[] | null
+  targetLearners?: (string | Learner)[] | null;
   /**
    * User who created this announcement
    */
-  author: string | User
+  author: string | User;
   /**
    * When the announcement was actually sent
    */
-  sentAt?: string | null
-  updatedAt: string
-  createdAt: string
+  sentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string
-  key: string
+  id: string;
+  key: string;
   data:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string
+  id: string;
   document?:
     | ({
-        relationTo: 'users'
-        value: string | User
+        relationTo: 'users';
+        value: string | User;
       } | null)
     | ({
-        relationTo: 'media'
-        value: string | Media
+        relationTo: 'media';
+        value: string | Media;
       } | null)
     | ({
-        relationTo: 'questions'
-        value: string | Question
+        relationTo: 'questions';
+        value: string | Question;
       } | null)
     | ({
-        relationTo: 'students'
-        value: string | Student
+        relationTo: 'learners';
+        value: string | Learner;
       } | null)
     | ({
-        relationTo: 'answers'
-        value: string | Answer
+        relationTo: 'answers';
+        value: string | Answer;
       } | null)
     | ({
-        relationTo: 'classes'
-        value: string | Class
+        relationTo: 'paths';
+        value: string | Path;
       } | null)
     | ({
-        relationTo: 'paths'
-        value: string | Path
+        relationTo: 'xp-transactions';
+        value: string | XpTransaction;
       } | null)
     | ({
-        relationTo: 'xp-transactions'
-        value: string | XpTransaction
+        relationTo: 'reminder-settings';
+        value: string | ReminderSetting;
       } | null)
     | ({
-        relationTo: 'reminder-settings'
-        value: string | ReminderSetting
+        relationTo: 'contests';
+        value: string | Contest;
       } | null)
     | ({
-        relationTo: 'contests'
-        value: string | Contest
+        relationTo: 'contest-entries';
+        value: string | ContestEntry;
       } | null)
     | ({
-        relationTo: 'contest-entries'
-        value: string | ContestEntry
-      } | null)
-    | ({
-        relationTo: 'announcements'
-        value: string | Announcement
-      } | null)
-  globalSlug?: string | null
+        relationTo: 'announcements';
+        value: string | Announcement;
+      } | null);
+  globalSlug?: string | null;
   user: {
-    relationTo: 'users'
-    value: string | User
-  }
-  updatedAt: string
-  createdAt: string
+    relationTo: 'users';
+    value: string | User;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string
+  id: string;
   user: {
-    relationTo: 'users'
-    value: string | User
-  }
-  key?: string | null
+    relationTo: 'users';
+    value: string | User;
+  };
+  key?: string | null;
   value?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string
-  name?: string | null
-  batch?: number | null
-  updatedAt: string
-  createdAt: string
+  id: string;
+  name?: string | null;
+  batch?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  name?: T
-  role?: T
-  updatedAt?: T
-  createdAt?: T
-  enableAPIKey?: T
-  apiKey?: T
-  apiKeyIndex?: T
-  email?: T
-  resetPasswordToken?: T
-  resetPasswordExpiration?: T
-  salt?: T
-  hash?: T
-  loginAttempts?: T
-  lockUntil?: T
+  name?: T;
+  role?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  enableAPIKey?: T;
+  apiKey?: T;
+  apiKeyIndex?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
   sessions?:
     | T
     | {
-        id?: T
-        createdAt?: T
-        expiresAt?: T
-      }
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
-  alt?: T
-  updatedAt?: T
-  createdAt?: T
-  url?: T
-  thumbnailURL?: T
-  filename?: T
-  mimeType?: T
-  filesize?: T
-  width?: T
-  height?: T
-  focalX?: T
-  focalY?: T
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "questions_select".
  */
 export interface QuestionsSelect<T extends boolean = true> {
-  author?: T
-  description?: T
+  author?: T;
+  description?: T;
   options?:
     | T
     | {
-        text?: T
-        isCorrect?: T
-        id?: T
-      }
+        text?: T;
+        isCorrect?: T;
+        id?: T;
+      };
   lessonKeys?:
     | T
     | {
-        ref?: T
-        id?: T
-      }
-  updatedAt?: T
-  createdAt?: T
-  _status?: T
+        ref?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "students_select".
+ * via the `definition` "learners_select".
  */
-export interface StudentsSelect<T extends boolean = true> {
-  displayName?: T
-  fullName?: T
-  matricula?: T
-  avatar?: T
-  email?: T
-  telegramId?: T
-  streak?: T
-  lastActiveDate?: T
-  totalXP?: T
-  leaderboardPosition?: T
-  classes?: T
-  inviteCodeHash?: T
-  inviteCodeExpiresAt?: T
-  inviteCodeUsedAt?: T
-  updatedAt?: T
-  createdAt?: T
+export interface LearnersSelect<T extends boolean = true> {
+  displayName?: T;
+  avatar?: T;
+  telegramId?: T;
+  streak?: T;
+  lastActiveDate?: T;
+  totalXP?: T;
+  leaderboardPosition?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "answers_select".
  */
 export interface AnswersSelect<T extends boolean = true> {
-  poll_id?: T
-  question?: T
-  user?: T
-  class?: T
-  selected_option?: T
-  is_correct?: T
-  updatedAt?: T
-  createdAt?: T
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "classes_select".
- */
-export interface ClassesSelect<T extends boolean = true> {
-  name?: T
-  description?: T
-  teacher?: T
-  students?: T
-  paths?: T
-  updatedAt?: T
-  createdAt?: T
+  poll_id?: T;
+  question?: T;
+  user?: T;
+  selected_option?: T;
+  is_correct?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "paths_select".
  */
 export interface PathsSelect<T extends boolean = true> {
-  author?: T
-  title?: T
-  description?: T
-  isActive?: T
+  author?: T;
+  title?: T;
+  description?: T;
+  isActive?: T;
   sections?:
     | T
     | {
-        title?: T
-        slug?: T
-        themeIcon?: T
-        description?: T
-        order?: T
-        xpReward?: T
+        title?: T;
+        slug?: T;
+        themeIcon?: T;
+        description?: T;
+        order?: T;
+        xpReward?: T;
         lessons?:
           | T
           | {
-              title?: T
-              order?: T
-              xpReward?: T
-              id?: T
-            }
-        id?: T
-      }
+              title?: T;
+              order?: T;
+              xpReward?: T;
+              id?: T;
+            };
+        id?: T;
+      };
   usersProgress?:
     | T
     | {
-        user?: T
+        user?: T;
         lessonStats?:
           | T
           | {
-              lessonKey?: T
-              questionsAttempted?: T
-              questionsCorrect?: T
-              attemptStartedAt?: T
-              completedAt?: T
-              id?: T
-            }
-        questionsAnswered?: T
-        currentPathSectionOrder?: T
-        id?: T
-      }
-  updatedAt?: T
-  createdAt?: T
-  _status?: T
+              lessonKey?: T;
+              questionsAttempted?: T;
+              questionsCorrect?: T;
+              attemptStartedAt?: T;
+              completedAt?: T;
+              id?: T;
+            };
+        questionsAnswered?: T;
+        currentPathSectionOrder?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "xp-transactions_select".
  */
 export interface XpTransactionsSelect<T extends boolean = true> {
-  user?: T
-  amount?: T
-  reason?: T
-  context?: T
-  updatedAt?: T
-  createdAt?: T
+  user?: T;
+  amount?: T;
+  reason?: T;
+  context?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reminder-settings_select".
  */
 export interface ReminderSettingsSelect<T extends boolean = true> {
-  enabled?: T
-  daysOfWeek?: T
-  times?: T
-  message?: T
-  updatedAt?: T
-  createdAt?: T
+  enabled?: T;
+  daysOfWeek?: T;
+  times?: T;
+  message?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contests_select".
  */
 export interface ContestsSelect<T extends boolean = true> {
-  name?: T
-  description?: T
-  paths?: T
-  classes?: T
-  startsAt?: T
-  endsAt?: T
-  xpMultiplier?: T
-  minQuestions?: T
-  isActive?: T
-  leaderboardVisible?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  description?: T;
+  paths?: T;
+  startsAt?: T;
+  endsAt?: T;
+  xpMultiplier?: T;
+  minQuestions?: T;
+  isActive?: T;
+  leaderboardVisible?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contest-entries_select".
  */
 export interface ContestEntriesSelect<T extends boolean = true> {
-  contest?: T
-  student?: T
-  joinedAt?: T
-  score?: T
-  questionsAttempted?: T
-  questionsCorrect?: T
-  leaderboardPosition?: T
-  updatedAt?: T
-  createdAt?: T
+  contest?: T;
+  learner?: T;
+  joinedAt?: T;
+  score?: T;
+  questionsAttempted?: T;
+  questionsCorrect?: T;
+  leaderboardPosition?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "announcements_select".
  */
 export interface AnnouncementsSelect<T extends boolean = true> {
-  title?: T
-  message?: T
-  scheduledAt?: T
-  status?: T
-  targetClasses?: T
-  targetPaths?: T
-  targetStudents?: T
-  author?: T
-  sentAt?: T
-  updatedAt?: T
-  createdAt?: T
+  title?: T;
+  message?: T;
+  scheduledAt?: T;
+  status?: T;
+  targetPaths?: T;
+  targetLearners?: T;
+  author?: T;
+  sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
-  key?: T
-  data?: T
+  key?: T;
+  data?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T
-  globalSlug?: T
-  user?: T
-  updatedAt?: T
-  createdAt?: T
+  document?: T;
+  globalSlug?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences_select".
  */
 export interface PayloadPreferencesSelect<T extends boolean = true> {
-  user?: T
-  key?: T
-  value?: T
-  updatedAt?: T
-  createdAt?: T
+  user?: T;
+  key?: T;
+  value?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations_select".
  */
 export interface PayloadMigrationsSelect<T extends boolean = true> {
-  name?: T
-  batch?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  batch?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "institution".
+ * via the `definition` "bot-config".
  */
-export interface Institution {
-  id: string
-  fantasyName: string
-  legalName: string
-  taxId?: string | null
-  email?: string | null
-  phone?: string | null
+export interface BotConfig {
+  id: string;
   /**
-   * IANA timezone identifier (e.g. America/Sao_Paulo). Used for lesson reminders scheduling.
+   * Display name of this quiz bot (e.g., "JavaScript Quiz Bot").
    */
-  timezone?: string | null
-  address?: {
-    street?: string | null
-    city?: string | null
-    state?: string | null
-    postalCode?: string | null
-    country?: string | null
-  }
-  logo?: (string | null) | Media
-  isActive?: boolean | null
-  updatedAt?: string | null
-  createdAt?: string | null
+  botName: string;
+  /**
+   * Short description of what this bot is about.
+   */
+  description?: string | null;
+  /**
+   * IANA timezone identifier (e.g. America/Sao_Paulo). Used for reminders and streak calculation.
+   */
+  timezone?: string | null;
+  /**
+   * Message sent to new learners when they join via /start.
+   */
+  welcomeMessage?: string | null;
+  logo?: (string | null) | Media;
+  /**
+   * Default language for bot messages (e.g., pt-BR, en).
+   */
+  language?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "institution_select".
+ * via the `definition` "bot-config_select".
  */
-export interface InstitutionSelect<T extends boolean = true> {
-  fantasyName?: T
-  legalName?: T
-  taxId?: T
-  email?: T
-  phone?: T
-  timezone?: T
-  address?:
-    | T
-    | {
-        street?: T
-        city?: T
-        state?: T
-        postalCode?: T
-        country?: T
-      }
-  logo?: T
-  isActive?: T
-  updatedAt?: T
-  createdAt?: T
-  globalType?: T
+export interface BotConfigSelect<T extends boolean = true> {
+  botName?: T;
+  description?: T;
+  timezone?: T;
+  welcomeMessage?: T;
+  logo?: T;
+  language?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1149,17 +1050,18 @@ export interface InstitutionSelect<T extends boolean = true> {
  */
 export interface CollectionsWidget {
   data?: {
-    [k: string]: unknown
-  }
-  width: 'full'
+    [k: string]: unknown;
+  };
+  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {
-  [k: string]: unknown
+  [k: string]: unknown;
 }
+
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}

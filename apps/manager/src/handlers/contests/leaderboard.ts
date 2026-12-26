@@ -7,7 +7,7 @@ interface LeaderboardEntry {
   score: number
   questionsAttempted: number
   questionsCorrect: number
-  student: string | { _id: string }
+  learner: string | { _id: string }
 }
 
 /**
@@ -67,41 +67,41 @@ export async function contestLeaderboardHandler(
           score: 1,
           questionsAttempted: 1,
           questionsCorrect: 1,
-          student: 1,
+          learner: 1,
         },
       },
     ]
 
     const results = (await entriesCollection.aggregate(pipeline).toArray()) as LeaderboardEntry[]
 
-    // Batch-fetch student names
-    const studentIds = results
+    // Batch-fetch learner names
+    const learnerIds = results
       .map((r) => {
-        const s = r.student
-        return typeof s === 'object'
-          ? (s as any)?._id?.toString() || (s as any)?.toString()
-          : s?.toString()
+        const l = r.learner
+        return typeof l === 'object'
+          ? (l as any)?._id?.toString() || (l as any)?.toString()
+          : l?.toString()
       })
       .filter(Boolean) as string[]
 
-    let studentMap = new Map<string, string>()
-    if (studentIds.length > 0) {
-      const studentsRes = await req.payload.find({
-        collection: 'students',
-        where: { id: { in: studentIds } },
+    let learnerMap = new Map<string, string>()
+    if (learnerIds.length > 0) {
+      const learnersRes = await req.payload.find({
+        collection: 'learners',
+        where: { id: { in: learnerIds } },
         depth: 0,
       })
 
-      for (const s of studentsRes.docs) {
-        const student = s as { id: string; displayName?: string }
-        studentMap.set(student.id, student.displayName || 'Unknown')
+      for (const l of learnersRes.docs) {
+        const learner = l as { id: string; displayName?: string }
+        learnerMap.set(learner.id, learner.displayName || 'Unknown')
       }
     }
 
     const leaderboard = results.map((entry, index) => ({
       position: index + 1,
-      studentId: studentIds[index] || entry._id,
-      displayName: studentMap.get(studentIds[index] || '') || 'Unknown',
+      learnerId: learnerIds[index] || entry._id,
+      displayName: learnerMap.get(learnerIds[index] || '') || 'Unknown',
       score: entry.score,
       questionsAttempted: entry.questionsAttempted,
       questionsCorrect: entry.questionsCorrect,

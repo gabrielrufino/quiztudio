@@ -1,12 +1,11 @@
 import { Keyboard } from 'grammy'
 import { AnswersClient } from './clients/answers.client'
-import { ClassJoinClient } from './clients/class-join.client'
+import { BotConfigClient } from './clients/bot-config.client'
 import { ContestEntriesClient } from './clients/contest-entries.client'
 import { ContestsClient } from './clients/contests.client'
-import { InstitutionClient } from './clients/institution.client'
+import { LearnersClient } from './clients/learners.client'
 import { PathsClient } from './clients/paths.client'
 import { QuestionsClient } from './clients/questions.client'
-import { StudentsClient } from './clients/students.client'
 import { bot } from './config/bot'
 import { logger } from './config/logger'
 import { setupCommandsHandlers } from './handlers/commands.handler'
@@ -18,24 +17,23 @@ import { LessonReminderJob } from './jobs/lesson-reminder.job'
 import { rateLimit } from './middleware/rate-limit.middleware'
 
 async function main(): Promise<void> {
-  const studentsClient = new StudentsClient()
-  const classJoinClient = new ClassJoinClient()
+  const learnersClient = new LearnersClient()
   const answersClient = new AnswersClient()
   const questionsClient = new QuestionsClient()
   const pathsClient = new PathsClient()
-  const institutionClient = new InstitutionClient()
+  const botConfigClient = new BotConfigClient()
   const contestsClient = new ContestsClient()
   const contestEntriesClient = new ContestEntriesClient()
 
   logger.info('Bot is starting...')
 
   // --- Setup handlers ---
-  const keyboard = new Keyboard().text('📚 Cursos').resized()
+  const keyboard = new Keyboard().text('📚 Courses').resized()
 
-  setupCommandsHandlers(studentsClient, classJoinClient, keyboard)
-  setupCoursesHandlers(studentsClient, pathsClient, questionsClient, answersClient, keyboard)
-  setupPollAnswerHandler(studentsClient, answersClient, questionsClient, institutionClient, keyboard, contestEntriesClient, contestsClient)
-  setupContestHandlers(studentsClient, contestsClient, contestEntriesClient)
+  setupCommandsHandlers(learnersClient, keyboard)
+  setupCoursesHandlers(learnersClient, pathsClient, questionsClient, answersClient, keyboard)
+  setupPollAnswerHandler(learnersClient, answersClient, questionsClient, botConfigClient, keyboard, contestEntriesClient, contestsClient)
+  setupContestHandlers(learnersClient, contestsClient, contestEntriesClient)
 
   bot.use(rateLimit())
 

@@ -2,69 +2,51 @@
 
 Sequências das operações mais importantes. Os nomes de endpoints estão em [API](api.md).
 
-## Vínculo do aluno (`/start`)
+## Auto-registro do aprendiz (`/start`)
 
-O aluno vincula o Telegram com o código de convite recebido por e-mail. A confirmação com nome e turmas acontece antes da gravação.
+O aprendiz se registra diretamente pelo Telegram, sem necessidade de convite ou cadastro prévio.
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant T as Telegram
     participant B as Bot
     participant M as Manager
 
     A->>T: /start
     T->>B: comando start
-    B->>M: GET /api/students?where[telegramId][equals]=...
-    alt já vinculado
-        B-->>A: "Bem-vindo de volta!"
-    else não vinculado
-        B->>B: guarda estado awaiting_code (em memória)
-        B-->>A: envie o código de convite
-        A->>B: código (ex.: K7QM-2XRT)
-        B->>M: POST /api/students/onboarding (code, telegramId)
-        M->>M: normaliza e calcula HMAC do código
-        M->>M: busca aluno por inviteCodeHash
-        alt código inexistente, expirado ou já usado
-            M-->>B: 401
-            B-->>A: código inválido, peça um novo ao coordenador
-        else válido
-            M-->>B: requiresConfirmation + nome e turmas
-            B->>B: estado awaiting_confirmation
-            B-->>A: "Você é Ana Costa, turmas A e B? sim ou não"
-            alt aluno responde "não"
-                B-->>A: vinculação cancelada
-            else aluno responde "sim"
-                B->>M: POST /api/students/onboarding (confirm: true)
-                alt Telegram livre
-                    M->>M: grava telegramId, zera hash, marca inviteCodeUsedAt
-                    M-->>B: success
-                    B-->>A: conta vinculada
-                else Telegram já usado por outro aluno
-                    M-->>B: 409
-                    B-->>A: fale com o coordenador
-                end
-            end
+    B->>M: GET /api/learners?where[telegramId][equals]=...
+    alt já registrado
+        B-->>A: "Welcome back!"
+    else não registrado
+        B->>M: POST /api/learners/register (telegramId, displayName)
+        M->>M: verifica se já existe aprendiz com esse Telegram
+        alt já existe
+            M-->>B: 200 com learner e "Already registered."
+        else não existe
+            M->>M: cria novo aprendiz
+            M-->>B: 200 com learner e "Registration successful!"
         end
+        B-->>A: "Welcome to the quiz bot, [name]!"
     end
 ```
 
-Se o aluno digitar um código errado várias vezes, o manager responde `429` depois de 5 tentativas em 15 minutos para a mesma conta do Telegram.
+Se o aprendiz tentar se registrar várias vezes, o manager responde `429` depois de 10 tentativas em 15 minutos para a mesma conta do Telegram.
 
-## Questão enviada ao aluno
+## Questão enviada ao aprendiz
 
-Pode ser disparada pelo botão **❓ Próxima questão**.
+Pode ser disparada pelo botão **📚 Courses** ao escolher uma lição.
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant B as Bot
     participant M as Manager
     participant T as Telegram
 
-    A->>B: botão "Próxima questão" (lesson:...)
+    A->>B: botão "📚 Courses" → trilha → seção → lição
     B->>M: GET /api/questions/random?telegram_id=...
-    M->>M: resolve lição alvo (progresso do aluno)
+    M->>M: resolve lição alvo (progresso do aprendiz)
     M->>M: busca questão da lição não respondida na tentativa atual
     M-->>B: questão (ou 404)
     B->>T: sendPoll (quiz, resposta correta indicada)
@@ -72,7 +54,7 @@ sequenceDiagram
     B->>M: POST /api/answers (poll_id, question, user)
 ```
 
-Quando o aluno tem uma lição alvo (chave resolvida pelo progresso, ou `lesson_id` válido na trilha), a busca é restrita a essa lição: só retorna questões dela que o aluno não respondeu na tentativa atual. Se a lição não tiver mais questões nessa tentativa, a busca segue para as estratégias abaixo.
+Quando o aprendiz tem uma lição alvo (chave resolvida pelo progresso, ou `lesson_id` válido na trilha), a busca é restrita a essa lição: só retorna questões dela que o aprendiz não respondeu na tentativa atual. Se a lição não tiver mais questões nessa tentativa, a busca segue para as estratégias abaixo.
 
 As estratégias são tentadas em ordem. A primeira que encontrar questão vence:
 
@@ -80,9 +62,9 @@ As estratégias são tentadas em ordem. A primeira que encontrar questão vence:
 2. Qualquer questão não respondida.
 3. Qualquer questão, mesmo já respondida.
 
-Se nenhuma estratégia achar questão, retorna 404. Por causa do fallback, o aluno pode receber uma questão de outra lição quando a lição alvo se esgota.
+Se nenhuma estratégia achar questão, retorna 404. Por causa do fallback, o aprendiz pode receber uma questão de outra lição quando a lição alvo se esgota.
 
-O bot envia `lesson_id` quando há contexto de lição disponível. A lição alvo pode vir do progresso do aluno ou do contexto enviado pelo cliente.
+O bot envia `lesson_id` quando há contexto de lição disponível. A lição alvo pode vir do progresso do aprendiz ou do contexto enviado pelo cliente.
 
 ## Processamento da resposta (`poll_answer`)
 
@@ -90,7 +72,7 @@ Esta é a sequência mais importante do sistema.
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant T as Telegram
     participant B as Bot
     participant M as Manager
@@ -116,7 +98,7 @@ sequenceDiagram
             B->>M: relê a trilha e tenta de novo, até 3 vezes
         end
         opt lição concluída nesta resposta
-            B->>M: PATCH /api/students/:id (streak, lastActiveDate)
+            B->>M: PATCH /api/learners/:id (streak, lastActiveDate)
         end
         opt 5 erros na tentativa
             B-->>A: aviso de lição reiniciada
@@ -146,14 +128,14 @@ sequenceDiagram
     alt settings não existe ou está desabilitado
         B->>B: retorna
     end
-    B->>M: GET /api/globals/institution
-    B->>B: determina timezone (instituição ou America/Sao_Paulo)
+    B->>M: GET /api/globals/bot-config
+    B->>B: determina timezone (bot-config ou UTC)
     B->>B: verifica dia da semana e horário (no timezone configurado)
     alt dia ou horário não confere
         B->>B: retorna
     end
-    B->>M: GET /api/students?limit=10000
-    loop cada aluno com telegramId
+    B->>M: GET /api/learners?limit=10000
+    loop cada aprendiz com telegramId
         B->>B: verifica lastActiveDate
         alt não completou lição hoje
             B->>T: sendMessage (lembrete)
@@ -161,19 +143,19 @@ sequenceDiagram
     end
 ```
 
-Erros por aluno são registrados e o job continua com o próximo. O job mantém estado em memória para evitar enviar múltiplos lembretes no mesmo slot de horário.
+Erros por aprendiz são registrados e o job continua com o próximo. O job mantém estado em memória para evitar enviar múltiplos lembretes no mesmo slot de horário.
 
 ## Ranking (`/leaderboard`)
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant B as Bot
     participant M as Manager
 
     A->>B: /leaderboard
-    B->>M: GET /api/students/leaderboard?class_id=...
-    M-->>B: lista ou "Leaderboard not available yet."
+    B->>M: GET /api/learners/leaderboard
+    M-->>B: lista ou "No learners on the leaderboard yet."
     B-->>A: ranking ou mensagem de indisponibilidade
 ```
 
@@ -181,13 +163,12 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant B as Bot
     participant M as Manager
 
-    A->>B: 📚 Cursos
-    B->>M: GET /api/classes?where[id][equals]=... (depth=1)
-    B->>M: GET /api/paths?where[id][in][]=...
+    A->>B: 📚 Courses
+    B->>M: GET /api/paths
     B-->>A: lista de trilhas
     A->>B: trilha
     B->>M: GET /api/paths/:id
@@ -197,67 +178,11 @@ sequenceDiagram
     B-->>A: lista de lições
 ```
 
-## Convite do aluno
-
-```mermaid
-sequenceDiagram
-    actor C as Coordenador
-    participant M as Manager
-    participant E as E-mail
-    participant DB as MongoDB
-
-    C->>M: cria aluno (e-mail, turmas)
-    M->>DB: grava aluno
-    M->>M: gera código de 8 caracteres
-    M->>M: calcula HMAC-SHA256 do código
-    M->>E: envia convite com código e link do bot
-    M->>DB: grava hash, expiração (30 dias) e inviteCodeUsedAt vazio
-```
-
-Se o aluno for criado sem turma, o convite não é enviado. O sistema envia o convite automaticamente quando o aluno é adicionado a uma turma e ainda não tem código pendente. Depois disso, o reenvio é feito pelo coordenador.
-
-## Reemissão do convite
-
-```mermaid
-sequenceDiagram
-    actor C as Coordenador
-    participant M as Manager
-    participant E as E-mail
-    participant DB as MongoDB
-
-    C->>M: POST /api/students/:id/reissue-invite
-    M->>M: verifica papel admin ou coordinator
-    M->>DB: busca aluno
-    alt aluno já vinculado
-        M-->>C: 409
-    else
-        M->>M: gera novo código e calcula HMAC
-        M->>E: envia novo convite
-        M->>DB: substitui hash e expiração (código anterior deixa de valer)
-        M-->>C: 200 com expiresAt
-    end
-```
-
-## Desvinculação
-
-```mermaid
-sequenceDiagram
-    actor C as Coordenador
-    participant M as Manager
-    participant DB as MongoDB
-
-    C->>M: POST /api/students/:id/unlink-telegram
-    M->>M: verifica papel admin ou coordinator
-    M->>DB: remove telegramId, hash, expiração e inviteCodeUsedAt
-    M-->>C: 200
-    Note over C,M: Para o aluno vincular de novo, o coordenador reemite o convite.
-```
-
 ## Participação em concurso (`/contest`)
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant T as Telegram
     participant B as Bot
     participant M as Manager
@@ -272,10 +197,9 @@ sequenceDiagram
     T->>B: comando contest join
     B->>M: GET /api/contests/:id
     M-->>B: dados do concurso
-    B->>B: verifica se o aluno é elegível
     B->>M: GET /api/contest-entries (já inscrito?)
     opt não inscrito
-        B->>M: POST /api/contest-entries (contest, student)
+        B->>M: POST /api/contest-entries (contest, learner)
         M-->>B: inscrição criada
         B-->>A: "You joined [contest]! Good luck! 🎯"
     else já inscrito
@@ -287,7 +211,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Aluno
+    actor A as Aprendiz
     participant T as Telegram
     participant B as Bot
     participant M as Manager
@@ -295,7 +219,7 @@ sequenceDiagram
     A->>T: escolhe alternativa
     T->>B: poll_answer
     B->>B: processa resposta (fluxo normal)
-    B->>M: GET /api/contest-entries (inscrições ativas do aluno)
+    B->>M: GET /api/contest-entries (inscrições ativas do aprendiz)
     loop cada inscrição ativa
         B->>B: verifica se a questão pertence<br/>a uma trilha do concurso
         opt questão pertence ao concurso
@@ -308,7 +232,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor P as Professor/Coordenador
+    actor P as Autor/Admin
     participant M as Manager
     participant DB as MongoDB
 
@@ -331,8 +255,8 @@ sequenceDiagram
     C->>B: AnnouncementJob (ignora a execução se a anterior ainda estiver rodando)
     B->>M: GET /api/announcements/pending?limit=50
     loop cada comunicado pendente (máx 50)
-        B->>B: resolve destinatários (classes/paths/students)
-        loop cada aluno com telegramId
+        B->>B: resolve destinatários (paths/learners)
+        loop cada aprendiz com telegramId
             B->>T: sendMessage (comunicado formatado, parse_mode=HTML)
         end
         alt sucesso (pelo menos um envio)
@@ -343,4 +267,4 @@ sequenceDiagram
     end
 ```
 
-Erros por aluno são registrados e o job continua com o próximo. O job mantém em memória os comunicados já processados no processo atual, para não reenviá-los enquanto estiverem pendentes na API.
+Erros por aprendiz são registrados e o job continua com o próximo. O job mantém em memória os comunicados já processados no processo atual, para não reenviá-los enquanto estiverem pendentes na API.

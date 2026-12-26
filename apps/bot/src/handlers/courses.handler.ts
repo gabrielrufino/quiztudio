@@ -1,37 +1,34 @@
+import type { LearnersClient } from '../clients/learners.client'
 import type { PathsClient } from '../clients/paths.client'
 import type { QuestionsClient } from '../clients/questions.client'
-import type { StudentsClient } from '../clients/students.client'
 import process from 'node:process'
 import { InlineKeyboard } from 'grammy'
 import { bot } from '../config/bot'
 import { logger } from '../config/logger'
 
 export function setupCoursesHandlers(
-  studentsClient: StudentsClient,
+  learnersClient: LearnersClient,
   pathsClient: PathsClient,
   questionsClient: QuestionsClient,
   answersClient: any,
   keyboard: any,
 ): void {
-  bot.hears('📚 Cursos', async (ctx) => {
+  bot.hears('📚 Courses', async (ctx) => {
     const telegramUser = ctx.from
     if (!telegramUser)
       return
 
     try {
-      const student = await studentsClient.getUserByTelegramId(telegramUser.id.toString())
-      if (!student) {
+      const learner = await learnersClient.getByTelegramId(telegramUser.id.toString())
+      if (!learner) {
         await ctx.reply('Please use /start to register first.')
         return
       }
 
-      const classId = student.classes?.[0] as string | undefined
-      const paths = classId
-        ? await pathsClient.getByClass(classId)
-        : await pathsClient.getAll()
+      const paths = await pathsClient.getAll()
 
       if (paths.length === 0) {
-        await ctx.reply('No courses available for your class yet.')
+        await ctx.reply('No courses available yet.')
         return
       }
 
@@ -55,8 +52,8 @@ export function setupCoursesHandlers(
       return
 
     try {
-      const student = await studentsClient.getUserByTelegramId(telegramUser.id.toString())
-      if (!student) {
+      const learner = await learnersClient.getByTelegramId(telegramUser.id.toString())
+      if (!learner) {
         await ctx.reply('Please use /start to register first.')
         return
       }
@@ -101,8 +98,8 @@ export function setupCoursesHandlers(
       return
 
     try {
-      const student = await studentsClient.getUserByTelegramId(telegramUser.id.toString())
-      if (!student) {
+      const learner = await learnersClient.getByTelegramId(telegramUser.id.toString())
+      if (!learner) {
         await ctx.reply('Please use /start to register first.')
         return
       }
@@ -156,8 +153,8 @@ export function setupCoursesHandlers(
       return
 
     try {
-      const student = await studentsClient.getUserByTelegramId(telegramUser.id.toString())
-      if (!student) {
+      const learner = await learnersClient.getByTelegramId(telegramUser.id.toString())
+      if (!learner) {
         await ctx.reply('Please use /start to register first.')
         return
       }
@@ -190,7 +187,7 @@ export function setupCoursesHandlers(
       const lessonKey = `${pathId}|${sectionSlug}|${lessonOrder}`
 
       const question = await questionsClient.getRandomQuestion(
-        String(student.telegramId ?? ''),
+        String(learner.telegramId ?? ''),
         { lessonId: lessonKey, pathId },
       )
 
@@ -216,10 +213,10 @@ export function setupCoursesHandlers(
       await answersClient.createAnswer({
         poll_id: pollMsg.poll.id,
         question: question.id,
-        user: student.id,
+        user: learner.id,
       })
 
-      await ctx.reply('✅ Resposta registrada! Use o menu para continuar.', {
+      await ctx.reply('✅ Answer registered! Use the menu to continue.', {
         reply_markup: keyboard,
       })
     }

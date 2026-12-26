@@ -1,38 +1,31 @@
 # Personas
 
-## Aluno
+## Aprendiz
 
 - **Onde está:** Telegram, no celular.
-- **Objetivo:** estudar um pouco todo dia, acompanhar o próprio progresso e se comparar com colegas.
+- **Objetivo:** aprender um assunto específico um pouco todo dia, acompanhar o próprio progresso e se comparar com outros aprendizes.
 - **Necessidades:**
-  - entrar na turma sem complicação;
+  - entrar no bot sem complicação (auto-registro via `/start`);
   - receber ou buscar uma questão rapidamente;
   - ver XP, sequência e posição no ranking.
 - **Limites:** pouco tempo por sessão. As interações precisam ser curtas.
 
-## Professor
+## Autor
 
 - **Onde está:** painel administrativo, no computador.
-- **Objetivo:** acompanhar as turmas que leciona e gerenciar o conteúdo didático das trilhas em que atua.
+- **Objetivo:** criar e gerenciar o conteúdo didático das trilhas.
 - **Necessidades:**
-  - ver o ranking e o progresso apenas das suas turmas;
-  - saber quais alunos ainda não entraram na turma;
-  - criar e editar suas próprias questões e trilhas.
-- **Limites:** não gerencia turmas nem alunos; não pode apagar questões já respondidas (ver [Permissões](../technical/permissions.md)).
+  - criar e editar suas próprias questões e trilhas;
+  - ver o ranking e o progresso dos aprendizes;
+  - acompanhar quais aprendizes estão ativos.
+- **Limites:** não gerencia o bot; não pode apagar questões já respondidas.
 
-## Coordenador
+## Administrador (Criador)
 
 - **Onde está:** painel administrativo.
-- **Objetivo:** organizar turmas, trilhas e questões da instituição.
-- **Necessidades:**
-  - criar e editar turmas, alunos e questões;
-  - manter o conteúdo das trilhas coerente.
-
-## Administrador
-
-- **Onde está:** painel administrativo.
-- **Objetivo:** configurar a instalação e gerenciar usuários.
+- **Objetivo:** configurar a instalação do bot e gerenciar usuários.
 - **Necessidades:**
   - criar usuários e papéis;
-  - apagar registros sensíveis;
+  - configurar o nome, timezone e mensagem de boas-vindas do bot;
   - ter acesso a todas as coleções.
+- **Contexto:** é a pessoa que deployou o Quiztudio para um assunto específico (ex: JavaScript, inglês, matemática).
