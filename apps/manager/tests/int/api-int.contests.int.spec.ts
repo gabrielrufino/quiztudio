@@ -197,34 +197,5 @@ describe('Contests Collection', () => {
       await payload.delete({ collection: 'contests', id: futureContest.id })
       await payload.delete({ collection: 'paths', id: path.id })
     })
-
-    it('supports relationship with classes', async () => {
-      const path = await payload.create({
-        collection: 'paths',
-        data: { title: 'Class Path' },
-      })
-
-      const cls = await payload.create({
-        collection: 'classes',
-        data: { name: 'Contest Class' },
-      })
-
-      const contest = await payload.create({
-        collection: 'contests',
-        data: {
-          name: 'Class-Scoped Contest',
-          paths: [path.id],
-          classes: [cls.id],
-          startsAt: new Date().toISOString(),
-          endsAt: new Date(Date.now() + 86400000).toISOString(),
-        },
-      })
-
-      expect(contest.classes).toBeDefined()
-
-      await payload.delete({ collection: 'contests', id: contest.id })
-      await payload.delete({ collection: 'classes', id: cls.id })
-      await payload.delete({ collection: 'paths', id: path.id })
-    })
   })
 })

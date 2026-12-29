@@ -1,387 +1,633 @@
-import type { Context } from 'grammy'
+import type { AnswersClient } from '../clients/answers.client'
+import type { BotConfigClient } from '../clients/bot-config.client'
+import type { ContestEntriesClient } from '../clients/contest-entries.client'
+import type { ContestsClient } from '../clients/contests.client'
+import type { LearnersClient } from '../clients/learners.client'
+import type { QuestionsClient } from '../clients/questions.client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setupPollAnswerHandler } from './poll-answer.handler'
 
-const registeredPollHandlers: Array<(ctx: any) => Promise<void>> = []
-
 vi.mock('../config/bot', () => ({
   bot: {
-    on: vi.fn((_event: string, handler: (ctx: any) => void) => {
-      if (_event === 'poll_answer') {
-        registeredPollHandlers.push(handler as never)
-      }
-    }),
+    on: vi.fn(),
   },
 }))
 
-const mockStudents = {
-  findStudentById: vi.fn(),
-  updateEngagement: vi.fn(),
-  awardXP: vi.fn(),
-  hasXPTransaction: vi.fn().mockResolvedValue(false),
-} as unknown as StudentsClient
+const { bot } = await import('../config/bot')
 
-const mockInstitution = {
-  getInstitution: vi.fn().mockResolvedValue({ timezone: 'America/Sao_Paulo' }),
-} as unknown as InstitutionClient
+// Telegram user ID used across tests (answer.user and ctx.pollAnswer.user must match)
+const TELEGRAM_USER_ID = 100
+const USER_ID_STR = String(TELEGRAM_USER_ID)
 
-function mockPathFetch(pathBody: unknown) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-    if (init?.method === 'PATCH')
-      return new Response(JSON.stringify({ docs: [{ id: 'path' }] }))
-    return new Response(JSON.stringify(pathBody))
-  })
+function makePath(overrides: Record<string, any> = {}) {
+  return {
+    id: 'p1',
+    title: 'Test Path',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    sections: [
+      {
+        title: 'Section 1',
+        slug: 'section-1',
+        xpReward: 10,
+        lessons: [
+          { title: 'Lesson 1', order: 1, xpReward: 25 },
+          { title: 'Lesson 2', order: 2, xpReward: 15 },
+        ],
+      },
+    ],
+    usersProgress: [],
+    ...overrides,
+  }
 }
 
-const mockAnswers = {
-  findAnswerByPollId: vi.fn(),
-  updateAnswer: vi.fn(),
-} as unknown as AnswersClient
-
-const mockQuestions = {
-  getQuestionById: vi.fn(),
-  countByLesson: vi.fn(),
-} as unknown as QuestionsClient
-
-const mockKeyboard = {}
-
-beforeEach(() => {
-  vi.clearAllMocks()
-  registeredPollHandlers.length = 0
-})
-
 describe('setupPollAnswerHandler', () => {
-  const makeCtx = <T extends Partial<Context>>(overrides?: T): Context & T =>
-    ({ reply: vi.fn().mockResolvedValue({ ok: true }), ...overrides }) as Context & T
+  const mockLearners = {
+    findLearnerById: vi.fn(),
+    hasXPTransaction: vi.fn(),
+    awardXP: vi.fn(),
+    updateEngagement: vi.fn(),
+  } as unknown as LearnersClient
+  const mockAnswers = {
+    findAnswerByPollId: vi.fn(),
+    updateAnswer: vi.fn(),
+  } as unknown as AnswersClient
+  const mockQuestions = {
+    getQuestionById: vi.fn(),
+    countByLesson: vi.fn(),
+  } as unknown as QuestionsClient
+  const mockBotConfig = {
+    getConfig: vi.fn(),
+  } as unknown as BotConfigClient
+  const mockContestEntries = {
+    findActiveByLearner: vi.fn(),
+    updateScore: vi.fn(),
+  } as unknown as ContestEntriesClient
+  const mockContests = {
+    getContestById: vi.fn(),
+  } as unknown as ContestsClient
 
-  describe('happy path - correct answer', () => {
-    let handler: (ctx: any) => Promise<void>
+  let capturedHandler: any
+  const originalFetch = globalThis.fetch
 
-    beforeEach(() => {
-      process.env.MANAGER_BASE_URL = 'http://localhost:3000'
-      process.env.MANAGER_TOKEN = 'test-token'
-      setupPollAnswerHandler(mockStudents, mockAnswers, mockQuestions, mockInstitution, mockKeyboard)
-      handler = registeredPollHandlers[0]
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockContestEntries.findActiveByLearner.mockResolvedValue([])
+    vi.mocked(bot.on).mockImplementation((_event, handler) => {
+      capturedHandler = handler
+      return undefined as never
+    })
+    setupPollAnswerHandler(
+      mockLearners,
+      mockAnswers,
+      mockQuestions,
+      mockBotConfig,
+      {},
+      mockContestEntries,
+      mockContests,
+    )
+  })
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  describe('basic guards', () => {
+    it('should skip when no user in poll answer', async () => {
+      const ctx = {
+        pollAnswer: { user: null, poll_id: 'poll1', option_ids: [0] },
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.findAnswerByPollId).not.toHaveBeenCalled()
     })
 
-    it('should mark answer as correct when option matches', async () => {
-      // Correct option is at index 0, user selects option_ids: [0]
-      mockStudents.findStudentById.mockResolvedValue({ id: 's1', streak: 5, lastActiveDate: null })
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ans-1',
-        poll_id: 'p1',
-        user: 's1',
-        question: { options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }] },
+    it('should skip when no answer found for poll', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([])
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+      } as any
+      await capturedHandler(ctx)
+      expect(mockLearners.findLearnerById).not.toHaveBeenCalled()
+    })
+
+    it('should skip when answer user does not match poll user', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: 'other-learner-id',
+        question: 'q1',
+        selected_option: null,
       }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+      } as any
+      await capturedHandler(ctx)
+      expect(mockLearners.findLearnerById).not.toHaveBeenCalled()
+    })
 
-      await handler(makeCtx({
-        pollAnswer: { poll_id: 'p1', user: 's1', option_ids: [0] },
-      }))
+    it('should skip when option_ids is empty (vote removed)', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }] },
+        selected_option: null,
+      }])
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [] },
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.updateAnswer).not.toHaveBeenCalled()
+    })
 
-      expect(mockAnswers.updateAnswer).toHaveBeenCalledWith('ans-1', {
+    it('should handle numeric user id', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [] },
+        selected_option: null,
+      }])
+      const ctx = {
+        pollAnswer: { user: TELEGRAM_USER_ID, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+    })
+  })
+
+  describe('question resolution', () => {
+    it('should handle answer with lessonKeys and no learner', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: 'q1',
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockQuestions.getQuestionById.mockResolvedValueOnce({
+        id: 'q1',
+        description: 'Test?',
+        options: [{ text: 'A', isCorrect: true }],
+        lessonKeys: [],
+      })
+      mockLearners.findLearnerById.mockResolvedValueOnce(null)
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      // When learner is null, handler skips lesson processing
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+    })
+
+    it('should handle object question with lessonKeys', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
+
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
+      mockQuestions.countByLesson.mockResolvedValue(5)
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+    })
+  })
+
+  describe('lesson progress', () => {
+    it('should register lesson in_progress with correct answer', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
+
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
+
+      mockQuestions.countByLesson.mockResolvedValue(5)
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+
+      expect(mockAnswers.updateAnswer).toHaveBeenCalledWith('a1', {
         selected_option: 0,
         is_correct: true,
       })
     })
 
-    it('should mark answer as wrong when option does not match', async () => {
-      // Correct option is at index 1, user selects option_ids: [0]
-      mockStudents.findStudentById.mockResolvedValue({ id: 's2', streak: 3, lastActiveDate: null })
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ans-2',
-        poll_id: 'p2',
-        user: 's2',
-        question: { options: [{ text: 'A', isCorrect: false }, { text: 'B', isCorrect: true }] },
+    it('should register lesson in_progress with wrong answer', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
       }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
 
-      await handler(makeCtx({
-        pollAnswer: { poll_id: 'p2', user: 's2', option_ids: [0] },
-      }))
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
 
-      expect(mockAnswers.updateAnswer).toHaveBeenCalledWith('ans-2', {
-        selected_option: 0,
+      mockQuestions.countByLesson.mockResolvedValue(5)
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [1] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+
+      expect(mockAnswers.updateAnswer).toHaveBeenCalledWith('a1', {
+        selected_option: 1,
         is_correct: false,
       })
     })
 
-    it('should resolve string question IDs', async () => {
-      mockStudents.findStudentById.mockResolvedValue({ id: 's3', streak: 1, lastActiveDate: null })
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ans-3',
-        poll_id: 'ps',
-        user: 's3',
-        question: 'q-str-id',
+    it('should restart lesson after 5 errors', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
       }])
-      mockQuestions.getQuestionById.mockResolvedValue({
-        options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
-      })
-      mockAnswers.updateAnswer.mockResolvedValue({})
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
 
-      await handler(makeCtx({
-        pollAnswer: { poll_id: 'ps', user: 's3', option_ids: [0] },
-      }))
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(makePath({
+            usersProgress: [{
+              user: USER_ID_STR,
+              lessonStats: [{
+                lessonKey: 'p1|section-1|1',
+                questionsAttempted: 4,
+                questionsCorrect: 0,
+              }],
+            }],
+          })),
+        })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
 
-      expect(mockQuestions.getQuestionById).toHaveBeenCalledWith('q-str-id')
-    })
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [1] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
 
-    it('should skip when no matching answer exists', async () => {
-      mockAnswers.findAnswerByPollId.mockResolvedValue([])
-      await handler(makeCtx({ pollAnswer: { poll_id: 'noop', user: 666, option_ids: [0] } }))
-      expect(mockStudents.findStudentById).not.toHaveBeenCalled()
-    })
-
-    it('should skip when user mismatch', async () => {
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ax',
-        poll_id: 'pm',
-        user: 'other',
-        question: { options: [{ text: 'A', isCorrect: true }] },
-      }])
-      await handler(makeCtx({ pollAnswer: { poll_id: 'pm', user: 999, option_ids: [0] } }))
-      expect(mockStudents.findStudentById).not.toHaveBeenCalled()
-    })
-
-    it('should skip when removed vote (empty option_ids)', async () => {
-      await handler(makeCtx({ pollAnswer: { poll_id: 'pe', user: 555, option_ids: [] } }))
-      expect(mockAnswers.findAnswerByPollId).not.toHaveBeenCalled()
-    })
-
-    it('should handle missing rawUserId gracefully', async () => {
-      await handler(makeCtx({ pollAnswer: {} }))
-      expect(mockAnswers.findAnswerByPollId).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('engagement & XP flow', () => {
-    let handler: (ctx: any) => Promise<void>
-    const originalFetch = globalThis.fetch
-
-    beforeEach(() => {
-      globalThis.fetch = originalFetch
-      process.env.MANAGER_BASE_URL = 'http://localhost:3000'
-      process.env.MANAGER_TOKEN = 'test-token'
-      setupPollAnswerHandler(mockStudents, mockAnswers, mockQuestions, mockInstitution, mockKeyboard)
-      handler = registeredPollHandlers[0]
-    })
-
-    afterEach(() => {
-      globalThis.fetch = originalFetch
-    })
-
-    it('should not update engagement when no lesson is completed', async () => {
-      mockStudents.findStudentById.mockResolvedValue({ id: 'se', streak: 3, lastActiveDate: null })
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ae',
-        poll_id: 'pe',
-        user: 'se',
-        question: { options: [{ text: 'A', isCorrect: true }] },
-      }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
-
-      await handler(makeCtx({ pollAnswer: { poll_id: 'pe', user: 'se', option_ids: [0] } }))
-
-      expect(mockStudents.updateEngagement).not.toHaveBeenCalled()
-    })
-
-    it('should restart the lesson and notify the student after 5 mistakes', async () => {
-      const replySpy = vi.fn().mockResolvedValue({ ok: true })
-      const fetchSpy = mockPathFetch({
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        sections: [{ slug: 'sec', lessons: [{ order: 1, title: 'Lesson One', xpReward: 30 }] }],
-        usersProgress: [{
-          user: 'sr',
-          lessonStats: [{ lessonKey: 'path|sec|1', questionsAttempted: 4, questionsCorrect: 0 }],
-        }],
-      })
-      mockStudents.findStudentById.mockResolvedValue({ id: 'sr', streak: 0, lastActiveDate: null })
-      mockStudents.updateEngagement.mockResolvedValue({ id: 'sr' })
-      mockQuestions.countByLesson.mockResolvedValue(10)
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ar',
-        poll_id: 'pr',
-        user: 'sr',
-        question: {
-          options: [{ text: 'A', isCorrect: false }, { text: 'B', isCorrect: true }],
-          lessonKeys: [{ ref: 'path|sec|1' }],
-        },
-      }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
-
-      await handler(makeCtx({
-        pollAnswer: { poll_id: 'pr', user: 'sr', option_ids: [0] },
-        reply: replySpy,
-      }))
-
-      const patchCall = fetchSpy.mock.calls.find(([, init]) => init?.method === 'PATCH')
-      const body = JSON.parse(patchCall?.[1]?.body as string)
-      expect(body.usersProgress[0].lessonStats[0]).toMatchObject({ questionsAttempted: 0, questionsCorrect: 0 })
-      expect(body.usersProgress[0].lessonStats[0].completedAt).toBeUndefined()
-      expect(replySpy).toHaveBeenCalledWith(expect.stringContaining('restarted'), expect.anything())
-    })
-
-    it('should complete the lesson, award XP and update streak when all questions are answered', async () => {
-      const fetchSpy = mockPathFetch({
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        sections: [{ slug: 'sec', xpReward: 0, lessons: [{ order: 1, title: 'Lesson One', xpReward: 30 }] }],
-        usersProgress: [{
-          user: 'sc',
-          lessonStats: [{ lessonKey: 'path|sec|1', questionsAttempted: 2, questionsCorrect: 2 }],
-        }],
-      })
-      mockStudents.findStudentById.mockResolvedValue({ id: 'sc', streak: 0, lastActiveDate: null })
-      mockStudents.updateEngagement.mockResolvedValue({ id: 'sc' })
-      mockQuestions.countByLesson.mockResolvedValue(3)
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ac',
-        poll_id: 'pc',
-        user: 'sc',
-        question: {
-          options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
-          lessonKeys: [{ ref: 'path|sec|1' }],
-        },
-      }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
-
-      await handler(makeCtx({ pollAnswer: { poll_id: 'pc', user: 'sc', option_ids: [0] } }))
-
-      const patchCall = fetchSpy.mock.calls.find(([, init]) => init?.method === 'PATCH')
-      const body = JSON.parse(patchCall?.[1]?.body as string)
-      expect(body.usersProgress[0].lessonStats[0].completedAt).toBeDefined()
-      expect(mockStudents.awardXP).toHaveBeenCalledWith('sc', 30, 'lesson_complete', expect.objectContaining({ lessonKey: 'path|sec|1' }))
-      expect(mockStudents.updateEngagement).toHaveBeenCalledWith('sc', expect.objectContaining({ streak: 1 }))
-    })
-
-    it('should not award XP again when the lesson XP transaction already exists', async () => {
-      mockPathFetch({
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        sections: [{ slug: 'sec', xpReward: 0, lessons: [{ order: 1, title: 'Lesson One', xpReward: 30 }] }],
-        usersProgress: [{
-          user: 'sd',
-          lessonStats: [{ lessonKey: 'path|sec|1', questionsAttempted: 2, questionsCorrect: 2 }],
-        }],
-      })
-      mockStudents.findStudentById.mockResolvedValue({ id: 'sd', streak: 0, lastActiveDate: null })
-      mockStudents.updateEngagement.mockResolvedValue({ id: 'sd' })
-      mockQuestions.countByLesson.mockResolvedValue(3)
-      // lesson_complete and daily_streak checks
-      vi.mocked(mockStudents.hasXPTransaction)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(true)
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ad',
-        poll_id: 'pd',
-        user: 'sd',
-        question: {
-          options: [{ text: 'A', isCorrect: true }],
-          lessonKeys: [{ ref: 'path|sec|1' }],
-        },
-      }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
-
-      await handler(makeCtx({ pollAnswer: { poll_id: 'pd', user: 'sd', option_ids: [0] } }))
-
-      expect(mockStudents.awardXP).not.toHaveBeenCalled()
-    })
-
-    it('should retry the save when the path was modified concurrently', async () => {
-      let patchCalls = 0
-      vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-        if (init?.method === 'PATCH') {
-          patchCalls++
-          return new Response(JSON.stringify({ docs: patchCalls === 1 ? [] : [{ id: 'path' }] }))
-        }
-        return new Response(JSON.stringify({
-          updatedAt: '2026-01-01T00:00:00.000Z',
-          sections: [{ slug: 'sec', lessons: [{ order: 1, title: 'Lesson One', xpReward: 30 }] }],
-          usersProgress: [],
-        }))
-      })
-      mockStudents.findStudentById.mockResolvedValue({ id: 'sx', streak: 0, lastActiveDate: null })
-      mockQuestions.countByLesson.mockResolvedValue(10)
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ax',
-        poll_id: 'px',
-        user: 'sx',
-        question: {
-          options: [{ text: 'A', isCorrect: true }],
-          lessonKeys: [{ ref: 'path|sec|1' }],
-        },
-      }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
-
-      await handler(makeCtx({ pollAnswer: { poll_id: 'px', user: 'sx', option_ids: [0] } }))
-
-      expect(patchCalls).toBe(2)
-    })
-
-    it('should handle unstructured errors without crashing', async () => {
-      mockAnswers.findAnswerByPollId.mockRejectedValue(new Error('DB crash'))
-      await expect(
-        handler(makeCtx({ pollAnswer: { poll_id: 'err', user: 1003, option_ids: [0] } })),
-      ).resolves.toBeUndefined()
-    })
-
-    it('should award section XP bonus when the section is completed for the first time', async () => {
-      mockPathFetch({
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        sections: [{ slug: 'sec', xpReward: 100, lessons: [{ order: 1, title: 'Lesson One', xpReward: 30 }] }],
-        usersProgress: [{
-          user: 'ss',
-          lessonStats: [{ lessonKey: 'path|sec|1', questionsAttempted: 2, questionsCorrect: 2 }],
-        }],
-      })
-      mockStudents.findStudentById.mockResolvedValue({ id: 'ss', streak: 0, lastActiveDate: null })
-      mockStudents.updateEngagement.mockResolvedValue({ id: 'ss' })
-      vi.mocked(mockStudents.hasXPTransaction).mockResolvedValue(false)
-      mockQuestions.countByLesson.mockResolvedValue(3)
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'as',
-        poll_id: 'ps',
-        user: 'ss',
-        question: {
-          options: [{ text: 'A', isCorrect: true }],
-          lessonKeys: [{ ref: 'path|sec|1' }],
-        },
-      }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
-
-      await handler(makeCtx({ pollAnswer: { poll_id: 'ps', user: 'ss', option_ids: [0] } }))
-
-      expect(mockStudents.awardXP).toHaveBeenCalledWith(
-        'ss',
-        100,
-        'section_bonus',
-        expect.objectContaining({ sectionKey: 'path|sec' }),
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining('5 mistakes'),
+        expect.any(Object),
       )
     })
 
-    it('should log and continue when lesson progress update throws', async () => {
-      mockPathFetch({
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        sections: [{ slug: 'sec', lessons: [{ order: 1, title: 'Lesson One', xpReward: 30 }] }],
-        usersProgress: [],
-      })
-      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
-        throw new Error('Fetch crashed')
-      })
-      mockStudents.findStudentById.mockResolvedValue({ id: 'se2', streak: 0, lastActiveDate: null })
-      mockQuestions.countByLesson.mockResolvedValue(10)
-      mockAnswers.findAnswerByPollId.mockResolvedValue([{
-        id: 'ae2',
-        poll_id: 'pe2',
-        user: 'se2',
-        question: {
-          options: [{ text: 'A', isCorrect: true }],
-          lessonKeys: [{ ref: 'path|sec|1' }],
-        },
+    it('should complete lesson and award XP', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
       }])
-      mockAnswers.updateAnswer.mockResolvedValue({})
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0, lastActiveDate: null })
 
-      await expect(
-        handler(makeCtx({ pollAnswer: { poll_id: 'pe2', user: 'se2', option_ids: [0] } })),
-      ).resolves.toBeUndefined()
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(makePath({
+            usersProgress: [{
+              user: USER_ID_STR,
+              lessonStats: [{
+                lessonKey: 'p1|section-1|1',
+                questionsAttempted: 2,
+                questionsCorrect: 1,
+                attemptStartedAt: '2026-01-01T00:00:00Z',
+              }],
+            }],
+          })),
+        })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+
+      mockQuestions.countByLesson.mockResolvedValue(3)
+      mockLearners.hasXPTransaction.mockResolvedValue(false)
+      mockBotConfig.getConfig.mockResolvedValue({ timezone: 'UTC' })
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+
+      expect(mockLearners.awardXP).toHaveBeenCalledWith(USER_ID_STR, 25, 'lesson_complete', expect.any(Object))
+      expect(mockLearners.updateEngagement).toHaveBeenCalled()
+    })
+
+    it('should skip when lesson already completed', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR })
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(makePath({
+          usersProgress: [{
+            user: USER_ID_STR,
+            lessonStats: [{
+              lessonKey: 'p1|section-1|1',
+              questionsAttempted: 3,
+              questionsCorrect: 3,
+              completedAt: '2026-01-01T00:00:00Z',
+            }],
+          }],
+        })),
+      })
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      expect(mockLearners.awardXP).not.toHaveBeenCalled()
+    })
+
+    it('should handle user as object in answer', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: { id: USER_ID_STR },
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR })
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(makePath({
+          usersProgress: [{
+            user: { id: USER_ID_STR },
+            lessonStats: [{
+              lessonKey: 'p1|section-1|1',
+              questionsAttempted: 3,
+              questionsCorrect: 3,
+              completedAt: '2026-01-01T00:00:00Z',
+            }],
+          }],
+        })),
+      })
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+    })
+  })
+
+  describe('save failures', () => {
+    it('should handle max save attempts gracefully', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR })
+
+      // All 3 save attempts fail (return empty docs)
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [] }) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [] }) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [] }) })
+
+      mockQuestions.countByLesson.mockResolvedValue(5)
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await expect(capturedHandler(ctx)).resolves.toBeUndefined()
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+    })
+  })
+
+  describe('skipped lesson', () => {
+    it('should skip when section not found', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [{ ref: 'p1|nonexistent|1' }] },
+        selected_option: null,
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR })
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(makePath()),
+      })
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+      expect(mockLearners.awardXP).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('contest scoring', () => {
+    it('should update contest entry score on first correct answer', async () => {
+      const activeContest = {
+        id: 'c1',
+        name: 'Weekly',
+        startsAt: new Date(Date.now() - 86400000).toISOString(),
+        endsAt: new Date(Date.now() + 86400000).toISOString(),
+        paths: [{ id: 'p1' }],
+        xpMultiplier: 2,
+      }
+
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
+
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
+
+      mockQuestions.countByLesson.mockResolvedValue(5)
+      mockContestEntries.findActiveByLearner.mockResolvedValueOnce([{
+        id: 'ce1',
+        contest: activeContest,
+      }])
+      mockContests.getContestById.mockResolvedValue(activeContest)
+      mockLearners.hasXPTransaction.mockResolvedValue(false)
+      mockContestEntries.updateScore.mockResolvedValue({})
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+
+      expect(mockContestEntries.updateScore).toHaveBeenCalledWith('ce1', expect.objectContaining({
+        points: 2,
+        questionsAttempted: 1,
+        questionsCorrect: 1,
+      }))
+    })
+
+    it('should award 0 points on wrong contest answer', async () => {
+      const activeContest = {
+        id: 'c1',
+        name: 'Weekly',
+        startsAt: new Date(Date.now() - 86400000).toISOString(),
+        endsAt: new Date(Date.now() + 86400000).toISOString(),
+        paths: [{ id: 'p1' }],
+        xpMultiplier: 2,
+      }
+
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
+
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
+
+      mockQuestions.countByLesson.mockResolvedValue(5)
+      mockContestEntries.findActiveByLearner.mockResolvedValueOnce([{
+        id: 'ce1',
+        contest: activeContest,
+      }])
+      mockContestEntries.updateScore.mockResolvedValue({})
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [1] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+
+      expect(mockContestEntries.updateScore).toHaveBeenCalledWith('ce1', expect.objectContaining({
+        points: 0,
+        questionsCorrect: 0,
+      }))
+    })
+
+    it('should skip contest scoring when not first answer', async () => {
+      // When selected_option is already set, contest block is entirely skipped
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: 0,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR, streak: 0 })
+
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(makePath()) })
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ docs: [{ id: 'p1' }] }) })
+
+      mockQuestions.countByLesson.mockResolvedValue(5)
+      mockContestEntries.updateScore.mockClear()
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+
+      // updateScore should NOT be called because isFirstAnswer is false
+      expect(mockContestEntries.updateScore).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('no learner found', () => {
+    it('should still update answer when learner not found', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }] },
+        selected_option: null,
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce(null)
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await capturedHandler(ctx)
+      expect(mockAnswers.updateAnswer).toHaveBeenCalled()
+    })
+  })
+
+  describe('error handling', () => {
+    it('should handle overall error gracefully', async () => {
+      mockAnswers.findAnswerByPollId.mockRejectedValueOnce(new Error('API down'))
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await expect(capturedHandler(ctx)).resolves.toBeUndefined()
+    })
+
+    it('should handle fetchPath failure', async () => {
+      mockAnswers.findAnswerByPollId.mockResolvedValueOnce([{
+        id: 'a1',
+        user: USER_ID_STR,
+        question: { id: 'q1', options: [{ text: 'A', isCorrect: true }], lessonKeys: [{ ref: 'p1|section-1|1' }] },
+        selected_option: null,
+        createdAt: '2026-01-01T00:00:00Z',
+      }])
+      mockLearners.findLearnerById.mockResolvedValueOnce({ id: USER_ID_STR })
+
+      globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+
+      const ctx = {
+        pollAnswer: { user: { id: TELEGRAM_USER_ID }, poll_id: 'poll1', option_ids: [0] },
+        reply: vi.fn(),
+      } as any
+      await expect(capturedHandler(ctx)).resolves.toBeUndefined()
+      expect(mockAnswers.updateAnswer).not.toHaveBeenCalled()
     })
   })
 })

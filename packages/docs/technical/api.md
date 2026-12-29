@@ -13,43 +13,31 @@ Base: `MANAGER_BASE_URL` + `/api`. Exemplo: `http://localhost:3000/api`.
 
 - Sem sessão ou API key válida, as coleções protegidas retornam `401`.
 
-Os endpoints `leaderboard`, `balance`, `reissue-invite` e `unlink-telegram` exigem autenticação, mesmo sendo customizados. O endpoint `onboarding` não exige autenticação (intencional para o fluxo do aluno via Telegram), mas aplica rate limiting por conta do Telegram e global para mitigar força bruta. Não há limite por IP, porque o bot chama o manager a partir de um único endereço. Ver [Permissões](permissions.md).
+Os endpoints `leaderboard`, `balance` e `register` exigem autenticação. O endpoint `register` não exige autenticação (intencional para o fluxo do aprendiz via Telegram), mas aplica rate limiting por conta do Telegram e global para mitigar força bruta. Não há limite por IP, porque o bot chama o manager a partir de um único endereço. Ver [Permissões](permissions.md).
 
 ## Endpoints customizados
 
 | Método  | Caminho                                    | Uso                                                                                                           | Autenticação exigida              |
 | ------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `POST`  | `/api/students/onboarding`                 | Valida o código de convite e, com confirmação, vincula o Telegram ao aluno.                                   | Nenhuma, mas com rate limiting ⚠️ |
-| `POST`  | `/api/students/:studentId/reissue-invite`  | Gera novo código de convite, invalida o anterior e envia por e-mail.                                          | Admin ou coordenador              |
-| `POST`  | `/api/students/:studentId/unlink-telegram` | Desvincula o Telegram do aluno e limpa o convite pendente.                                                    | Admin ou coordenador              |
-| `GET`   | `/api/students/leaderboard`                | Ranking por turma e/ou trilha. Professor vê só as suas turmas.                                                | Sim                               |
-| `GET`   | `/api/students/:studentId/balance`         | Total de XP do aluno (soma das transações).                                                                   | Sim                               |
-| `GET`   | `/api/questions/random`                    | Questão não respondida para o aluno.                                                                          | Usuário logado                    |
+| `POST`  | `/api/learners/register`                   | Registra um novo aprendiz com Telegram ID ou retorna o existente.                                             | Nenhuma, mas com rate limiting ⚠️ |
+| `GET`   | `/api/learners/leaderboard`                | Ranking global ou por trilha.                                                                                 | Sim                               |
+| `GET`   | `/api/learners/:learnerId/balance`         | Total de XP do aprendiz (soma das transações).                                                                | Sim                               |
+| `GET`   | `/api/questions/random`                    | Questão não respondida para o aprendiz.                                                                       | Usuário logado                    |
 | `GET`   | `/api/contests/active`                     | Concursos atualmente ativos (isActive=true, dentro do período).                                               | Sim                               |
 | `GET`   | `/api/contests/:id/leaderboard`            | Ranking do concurso, ordenado por score. Query `limit` (padrão 10, máx 50).                                   | Sim                               |
 | `PATCH` | `/api/contest-entries/:id/score`           | Atualiza pontuação de uma inscrição após resposta. Corpo: `{ points, questionsAttempted, questionsCorrect }`. | Bot                               |
 | `GET`   | `/api/announcements/pending`               | Comunicados pendentes para envio pelo bot. Query `limit` (padrão 50).                                         | Bot                               |
 
-### `POST /api/students/onboarding`
+### `POST /api/learners/register`
 
-O vínculo acontece em duas chamadas. A primeira valida o código e devolve o aluno para confirmação. A segunda, com `confirm: true`, grava o `telegramId` e invalida o código.
+Registra um novo aprendiz vinculado ao Telegram ID ou retorna o aprendiz existente se já estiver registrado.
 
-Corpo (validação):
-
-```json
-{
-  "code": "K7QM2XRT",
-  "telegramId": "9001234567"
-}
-```
-
-Corpo (confirmação):
+Corpo:
 
 ```json
 {
-  "code": "K7QM2XRT",
   "telegramId": "9001234567",
-  "confirm": true
+  "displayName": "Alice"
 }
 ```
 
@@ -57,54 +45,22 @@ Respostas:
 
 | Status            | Quando                                                                                                                     |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 200 (validação)   | Código válido. `{ "success": true, "requiresConfirmation": true, "student": { "displayName", "fullName", "classNames" } }` |
-| 200 (confirmação) | Vinculado. `{ "success": true, "message": "Telegram linked successfully!" }`                                               |
+| 200 (novo)        | Registrado. `{ "success": true, "learner": { ... }, "message": "Registration successful!" }`                                |
+| 200 (existente)   | Já registrado. `{ "success": true, "learner": { ... }, "message": "Already registered." }`                                 |
 | 400               | Dados inválidos, ou `telegramId` que não é um número positivo.                                                             |
-| 401               | Código inexistente, expirado ou já utilizado. A resposta é a mesma nos três casos.                                         |
-| 409               | O Telegram já está vinculado a outro aluno. Só é retornado com código válido.                                              |
-| 429               | Rate limit excedido: 5 tentativas por 15 minutos por conta do Telegram, ou 100 tentativas por minuto no total.             |
+| 429               | Rate limit excedido: 10 tentativas por 15 minutos por conta do Telegram, ou 200 tentativas por minuto no total.            |
 
-O código é normalizado antes da busca: maiúsculas, hífens e espaços são ignorados, e `O` vira `0`, `I` e `L` viram `1`. Ver [ADR-0004](adr/0004-onboarding-codigo-unico.md).
+### `GET /api/learners/leaderboard`
 
-### `POST /api/students/:studentId/reissue-invite`
+Query (opcional): `path_id`.
 
-Gera um novo código de convite e envia por e-mail. O código anterior deixa de funcionar imediatamente. Só vale para alunos sem Telegram vinculado.
-
-Resposta:
-
-| Status | Quando                                               |
-| ------ | ---------------------------------------------------- |
-| 200    | `{ "success": true, "expiresAt": "2026-12-05T..." }` |
-| 401    | Sem sessão.                                          |
-| 403    | Usuário sem papel `admin` ou `coordinator`.          |
-| 404    | Aluno não encontrado.                                |
-| 409    | Aluno já vinculado. É preciso desvincular antes.     |
-
-### `POST /api/students/:studentId/unlink-telegram`
-
-Libera o `telegramId` para um novo vínculo e remove o código de convite pendente. Depois, é preciso reemitir o convite.
-
-Resposta:
-
-| Status | Quando                                      |
-| ------ | ------------------------------------------- |
-| 200    | `{ "success": true }`                       |
-| 401    | Sem sessão.                                 |
-| 403    | Usuário sem papel `admin` ou `coordinator`. |
-| 404    | Aluno não encontrado.                       |
-| 409    | Aluno sem Telegram vinculado.               |
-
-### `GET /api/students/leaderboard`
-
-Query (opcionais): `class_id`, `path_id`.
-
-Resposta: lista de alunos com `id`, `displayName`, `totalXP`, `position`, `streak`, `classNames`.
+Resposta: lista de aprendizes com `id`, `displayName`, `totalXP`, `position`, `streak`.
 
 - Sem autenticação: `401`.
-- Professor sem `class_id` de sua turma recebe `403`.
-- Sem filtros e com usuário logado, retorna o ranking de todos os alunos visíveis para o usuário.
+- Sem filtros, retorna o ranking global de todos os aprendizes.
+- Com `path_id`, retorna apenas aprendizes com progresso nessa trilha.
 
-### `GET /api/students/:studentId/balance`
+### `GET /api/learners/:learnerId/balance`
 
 Resposta: `{ "total": 120 }`. Retorna `0` se não houver transações.
 
@@ -124,7 +80,7 @@ Query: `telegram_id` (opcional), `lesson_id` (opcional; `lesson_ref` é aceito c
 Retorna lista de concursos com `isActive: true` e `startsAt <= now <= endsAt`, ordenados por `startsAt` descendente.
 
 - Sem autenticação: `401`.
-- Sucesso: lista de concursos com profundidade 1 (trilhas e turmas populadas).
+- Sucesso: lista de concursos com profundidade 1 (trilhas populadas).
 
 ### `GET /api/contests/:id/leaderboard`
 
@@ -133,8 +89,8 @@ Retorna o ranking do concurso, ordenado por score descendente. Query `limit` (pa
 - Sem autenticação: `401`.
 - Concurso não encontrado: `404`.
 - Ranking oculto e usuário não é admin: `403`.
-- Alunos com menos respostas que `minQuestions` do concurso são excluídos.
-- Sucesso: lista com `position`, `studentId`, `displayName`, `score`, `questionsAttempted`, `questionsCorrect`.
+- Aprendizes com menos respostas que `minQuestions` do concurso são excluídos.
+- Sucesso: lista com `position`, `learnerId`, `displayName`, `score`, `questionsAttempted`, `questionsCorrect`.
 
 ### `PATCH /api/contest-entries/:id/score`
 
@@ -148,7 +104,7 @@ Corpo: `{ points, questionsAttempted, questionsCorrect }`. Incrementa os valores
 
 ### `GET /api/announcements/pending`
 
-Retorna comunicados com `status: pending` e `scheduledAt <= now` (no timezone da instituição), ordenados por `scheduledAt` ascendente. Query `limit` (padrão 50, máximo 100). Inclui `author`, `targetClasses`, `targetPaths` e `targetStudents` populados (depth 1).
+Retorna comunicados com `status: pending` e `scheduledAt <= now`, ordenados por `scheduledAt` ascendente. Query `limit` (padrão 50, máximo 100). Inclui `author`, `targetPaths` e `targetLearners` populados (depth 1).
 
 - Sem autenticação: `401`.
 - Usuário que não é bot: `403`.
@@ -156,16 +112,15 @@ Retorna comunicados com `status: pending` e `scheduledAt <= now` (no timezone da
 
 ## Endpoints automáticos do Payload
 
-Cada coleção ganha `GET`, `POST`, `PATCH` e `DELETE` em `/api/{slug}`. Os slugs usados são `students`, `classes`, `paths`, `questions`, `answers`, `xp-transactions`, `users`, `media`, `contests`, `contest-entries` e `announcements`.
+Cada coleção ganha `GET`, `POST`, `PATCH` e `DELETE` em `/api/{slug}`. Os slugs usados são `learners`, `paths`, `questions`, `answers`, `xp-transactions`, `users`, `media`, `contests`, `contest-entries` e `announcements`.
 
 Usados pelo bot:
 
 | Operação | Caminho                                                                                                             | Uso                                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/students?where[telegramId][equals]=...`                                                                       | Buscar aluno pelo Telegram.                                                                                      |
-| `GET`    | `/api/classes?where[id][in][]=...`                                                                                  | Buscar turmas do aluno (`/my-class`).                                                                            |
-| `GET`    | `/api/students?limit=10000`                                                                                         | Listar alunos (job de lembretes).                                                                                |
-| `PATCH`  | `/api/students/:id`                                                                                                 | Sequência e última atividade. Só ao concluir uma lição.                                                          |
+| `GET`    | `/api/learners?where[telegramId][equals]=...`                                                                       | Buscar aprendiz pelo Telegram.                                                                                   |
+| `GET`    | `/api/learners?limit=10000`                                                                                         | Listar aprendizes (job de lembretes).                                                                            |
+| `PATCH`  | `/api/learners/:id`                                                                                                 | Sequência e última atividade. Só ao concluir uma lição.                                                          |
 | `GET`    | `/api/questions?where[lessonKeys.ref][equals]=...&limit=1`                                                          | Contar questões de uma lição (campo `totalDocs`).                                                                |
 | `GET`    | `/api/xp-transactions?where[user][equals]=...&where[reason][equals]=...&where[context.<chave>][equals]=...&limit=1` | Verificar se o XP já foi concedido (campo `totalDocs`). Chave: `lessonKey` ou `sectionKey`.                      |
 | `POST`   | `/api/xp-transactions`                                                                                              | Conceder XP.                                                                                                     |

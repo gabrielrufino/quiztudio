@@ -1,6 +1,6 @@
 # Regras de XP
 
-O XP é registrado como **transações** (`xp-transactions`). O total de um aluno é a soma dos valores dessas transações, mantido no campo `totalXP` do aluno (atualizado automaticamente via hook).
+O XP é registrado como **transações** (`xp-transactions`). O total de um aprendiz é a soma dos valores dessas transações, mantido no campo `totalXP` do aprendiz (atualizado automaticamente via hook).
 
 ## Motivos de XP
 
@@ -16,7 +16,7 @@ O XP é registrado como **transações** (`xp-transactions`). O total de um alun
 
 ```mermaid
 flowchart TD
-    A[Aluno responde a questão] --> B[Atualiza tentativa da lição<br/>tentativas e acertos]
+    A[Aprendiz responde a questão] --> B[Atualiza tentativa da lição<br/>tentativas e acertos]
     B --> C{5 erros na tentativa?}
     C -- Sim --> R[Reinicia a lição<br/>sem XP]
     C -- Não --> D{Todas as questões da lição<br/>foram respondidas?}

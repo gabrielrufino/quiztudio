@@ -1,13 +1,14 @@
 services:
   payload:
-    image: node:20-alpine
+    image: node:22-alpine
     ports:
       - '3000:3000'
     volumes:
-      - .:/home/node/app
-      - node_modules:/home/node/app/node_modules
-    working_dir: /home/node/app/
-    command: sh -c "corepack enable && corepack prepare pnpm@latest --activate && pnpm install && pnpm dev"
+      - ../../:/home/node/app
+      - /home/node/app/node_modules
+      - /home/node/app/apps/manager/node_modules
+    working_dir: /home/node/app/apps/manager
+    command: sh -c "corepack enable && corepack prepare pnpm@10.32.1 --activate && pnpm install && pnpm dev"
     depends_on:
       - mongo
     env_file:
@@ -26,4 +27,3 @@ services:
 
 volumes:
   data:
-  node_modules:

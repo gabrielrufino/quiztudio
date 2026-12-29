@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded — O sistema de convites foi removido na transição para open-source. Aprendizes agora se auto-registram via `/start` no bot.
 
 ## Data
 

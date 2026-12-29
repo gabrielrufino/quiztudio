@@ -9,12 +9,11 @@ import sharp from 'sharp'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Questions } from './collections/Questions'
-import { Students } from './collections/Students'
+import { Learners } from './collections/Learners'
 import { Answers } from './collections/Answers'
-import { Classes } from './collections/Classes'
 import { Paths } from './collections/Paths'
 import { XPTransactions } from './collections/XPTransactions'
-import { Institution } from './collections/Institution'
+import { BotConfig } from './collections/BotConfig'
 import { ReminderSettings } from './collections/ReminderSettings'
 import { Contests } from './collections/Contests'
 import { ContestEntries } from './collections/ContestEntries'
@@ -37,7 +36,7 @@ export default buildConfig({
           Component: '@/components/RankingScreen#default',
           path: '/ranking',
           meta: {
-            title: 'Ranking dos Estudantes',
+            title: 'Learner Ranking',
           },
         },
       },
@@ -47,9 +46,8 @@ export default buildConfig({
     Users,
     Media,
     Questions,
-    Students,
+    Learners,
     Answers,
-    Classes,
     Paths,
     XPTransactions,
     ReminderSettings,
@@ -57,7 +55,7 @@ export default buildConfig({
     ContestEntries,
     Announcements,
   ],
-  globals: [Institution],
+  globals: [BotConfig],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -66,19 +64,21 @@ export default buildConfig({
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),
-  email: nodemailerAdapter({
-    defaultFromAddress: process.env.SMTP_FROM_ADDRESS || 'noreply@quiztudio.com',
-    defaultFromName: 'Quiztudio',
-    transportOptions: {
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT),
-      secure: false, // STARTTLS for port 587
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+  ...(process.env.SMTP_HOST ? {
+    email: nodemailerAdapter({
+      defaultFromAddress: process.env.SMTP_FROM_ADDRESS || 'noreply@quiztudio.com',
+      defaultFromName: 'Quiztudio',
+      transportOptions: {
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT),
+        secure: false, // STARTTLS for port 587
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
       },
-    },
-  }),
+    }),
+  } : {}),
   sharp,
   plugins: [],
 })

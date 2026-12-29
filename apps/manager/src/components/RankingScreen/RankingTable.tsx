@@ -9,7 +9,6 @@ interface RankingEntry {
   totalXP: number
   position: number
   streak: number
-  classNames: string[]
 }
 
 interface RankingTableProps {
@@ -66,16 +65,6 @@ const S = {
   },
   streak: {
     color: 'var(--theme-error-500)',
-  },
-  badge: {
-    display: 'inline-block',
-    padding: '2px 8px',
-    borderRadius: '12px',
-    fontSize: '11px',
-    backgroundColor: 'var(--theme-elevation-100)',
-    color: 'var(--theme-elevation-700)',
-    marginRight: '4px',
-    marginBottom: '2px',
   },
   empty: {
     textAlign: 'center' as const,
@@ -139,7 +128,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({ data, loading, error
               fontSize: '13px',
             }}
           >
-            Tentar novamente
+            Retry
           </button>
         )}
       </div>
@@ -147,7 +136,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({ data, loading, error
   }
 
   if (data.length === 0) {
-    return <div style={S.empty}>Nenhum estudante encontrado no ranking.</div>
+    return <div style={S.empty}>No learners found in the ranking.</div>
   }
 
   return (
@@ -156,8 +145,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({ data, loading, error
         <thead>
           <tr>
             <th style={S.th}>#</th>
-            <th style={S.th}>Estudante</th>
-            <th style={S.th}>Turma(s)</th>
+            <th style={S.th}>Learner</th>
             <th style={{ ...S.th, textAlign: 'right' as const }}>XP</th>
             <th style={S.th}>🔥</th>
           </tr>
@@ -192,20 +180,9 @@ export const RankingTable: React.FC<RankingTableProps> = ({ data, loading, error
                   )}
                 </td>
                 <td style={S.td}>
-                  <Link href={`/admin/collections/students/${entry.id}`} style={S.nameLink}>
+                  <Link href={`/admin/collections/learners/${entry.id}`} style={S.nameLink}>
                     {entry.displayName}
                   </Link>
-                </td>
-                <td style={S.td}>
-                  {entry.classNames.length > 0 ? (
-                    entry.classNames.map((name) => (
-                      <span key={name} style={S.badge}>
-                        {name}
-                      </span>
-                    ))
-                  ) : (
-                    <span style={{ color: 'var(--theme-elevation-400)' }}>—</span>
-                  )}
                 </td>
                 <td style={{ ...S.td, ...S.xpCell, textAlign: 'right' as const }}>
                   {formatXP(entry.totalXP)}

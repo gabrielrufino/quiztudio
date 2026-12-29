@@ -1,9 +1,9 @@
 import type { Access, CollectionConfig } from 'payload'
-import { isAdminOrCoordinator } from '../access/isAdminOrCoordinator'
+import { isAdmin } from '../access/isAdmin'
 
 const canReadReminderSettings: Access = ({ req: { user } }) => {
   if (!user || user.collection !== 'users') return false
-  return user.role === 'admin' || user.role === 'coordinator' || user.role === 'bot'
+  return user.role === 'admin' || user.role === 'bot'
 }
 
 const timeOptions = Array.from({ length: 48 }, (_, i) => {
@@ -26,9 +26,9 @@ export const ReminderSettings: CollectionConfig = {
   },
   access: {
     read: canReadReminderSettings,
-    create: isAdminOrCoordinator,
-    update: isAdminOrCoordinator,
-    delete: isAdminOrCoordinator,
+    create: isAdmin,
+    update: isAdmin,
+    delete: isAdmin,
   },
   fields: [
     {
@@ -37,7 +37,7 @@ export const ReminderSettings: CollectionConfig = {
       label: 'Enabled',
       defaultValue: false,
       admin: {
-        description: 'Enable or disable study reminders for all students.',
+        description: 'Enable or disable study reminders for all learners.',
       },
     },
     {
@@ -67,7 +67,7 @@ export const ReminderSettings: CollectionConfig = {
       required: true,
       options: timeOptions,
       admin: {
-        description: 'Times (in the institution timezone) when reminders should be sent.',
+        description: 'Times (in the bot timezone) when reminders should be sent.',
       },
     },
     {

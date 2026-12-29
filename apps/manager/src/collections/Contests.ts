@@ -1,7 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAuthenticated } from '../access/isAuthenticated'
 import { isAdmin } from '../access/isAdmin'
-import { isAdminOrCoordinator } from '../access/isAdminOrCoordinator'
 import { activeContestsHandler } from '@/handlers/contests/active'
 import { contestLeaderboardHandler } from '@/handlers/contests/leaderboard'
 
@@ -17,8 +16,8 @@ export const Contests: CollectionConfig = {
   },
   access: {
     read: isAuthenticated,
-    create: isAdminOrCoordinator,
-    update: isAdminOrCoordinator,
+    create: isAdmin,
+    update: isAdmin,
     delete: isAdmin,
   },
   indexes: [
@@ -50,14 +49,14 @@ export const Contests: CollectionConfig = {
       type: 'text',
       required: true,
       admin: {
-        description: 'Contest display name (e.g., "Semana de Matemática")',
+        description: 'Contest display name (e.g., "JavaScript Week")',
       },
     },
     {
       name: 'description',
       type: 'textarea',
       admin: {
-        description: 'Brief description shown to students',
+        description: 'Brief description shown to learners',
       },
     },
     {
@@ -68,15 +67,6 @@ export const Contests: CollectionConfig = {
       required: true,
       admin: {
         description: 'Paths whose questions count in this contest',
-      },
-    },
-    {
-      name: 'classes',
-      type: 'relationship',
-      relationTo: 'classes',
-      hasMany: true,
-      admin: {
-        description: 'Classes eligible to participate (empty = all classes)',
       },
     },
     {
@@ -117,7 +107,7 @@ export const Contests: CollectionConfig = {
       defaultValue: 1,
       min: 0,
       admin: {
-        description: 'Minimum questions a student must answer to appear on the leaderboard',
+        description: 'Minimum questions a learner must answer to appear on the leaderboard',
       },
     },
     {
@@ -133,7 +123,7 @@ export const Contests: CollectionConfig = {
       type: 'checkbox',
       defaultValue: true,
       admin: {
-        description: 'Whether students can see the contest leaderboard',
+        description: 'Whether learners can see the contest leaderboard',
       },
     },
   ],

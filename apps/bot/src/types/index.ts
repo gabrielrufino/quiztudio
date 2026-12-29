@@ -15,27 +15,25 @@ export interface Question {
   _status?: ('draft' | 'published') | null
 }
 
-export interface StudentTelegramUser {
+export interface LearnerTelegramUser {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
   locale?: string | null
 }
 
-export interface Student {
+export interface Learner {
   id: string
   displayName?: string | null
   avatar?: string | null
-  email?: string | null
   telegramId?: number | null
   telegram?: {
-    user?: StudentTelegramUser | null
+    user?: LearnerTelegramUser | null
     linkedAt?: string | null
     isActive?: boolean | null
   } | null
   streak?: number | null
   lastActiveDate?: string | null
-  classes?: (string | Class)[] | null
   createdAt?: string
   updatedAt?: string
 }
@@ -44,8 +42,7 @@ export interface Answer {
   id: string
   poll_id: string
   question: string | Question
-  user: string | Student
-  class?: (string | null) | Class
+  user: string | Learner
   selected_option?: number | null
   is_correct?: boolean | null
   createdAt?: string
@@ -61,24 +58,11 @@ export interface CreateAnswerDTO {
   poll_id: string
   question: string
   user: string
-  class?: string | null
 }
 
 export interface UpdateAnswerDTO {
   selected_option?: number
   is_correct?: boolean
-  class?: string | null
-}
-
-export interface Class {
-  id: string
-  name: string
-  description?: string | null
-  teacher?: string | null
-  students?: string[] | null
-  paths?: (string | Path)[] | null
-  createdAt?: string
-  updatedAt?: string
 }
 
 export interface Path {
@@ -114,7 +98,7 @@ export interface LessonStat {
 }
 
 export interface UserProgress {
-  user: string | Student
+  user: string | Learner
   completedLessonIds?: { id: string }[] | null
   questionsAnswered?: number | null
   currentPathSectionOrder?: number | null
@@ -132,14 +116,13 @@ export interface ReminderSettings {
 }
 
 export * from './announcement'
-export * from './institution'
+export * from './bot-config'
 
 export interface Contest {
   id: string
   name: string
   description?: string | null
   paths: (string | Path)[]
-  classes?: (string | Class)[] | null
   startsAt: string
   endsAt: string
   xpMultiplier?: number | null
@@ -153,7 +136,7 @@ export interface Contest {
 export interface ContestEntry {
   id: string
   contest: string | Contest
-  student: string | Student
+  learner: string | Learner
   joinedAt?: string
   score?: number | null
   questionsAttempted?: number | null
@@ -165,7 +148,7 @@ export interface ContestEntry {
 
 export interface ContestLeaderboardEntry {
   position: number
-  studentId: string
+  learnerId: string
   displayName: string
   score: number
   questionsAttempted: number

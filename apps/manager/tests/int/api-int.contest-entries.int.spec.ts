@@ -35,12 +35,10 @@ describe('ContestEntries Collection', () => {
         },
       })
 
-      const student = await payload.create({
-        collection: 'students',
+      const learner = await payload.create({
+        collection: 'learners',
         data: {
-          displayName: 'Entry Student',
-          fullName: 'Entry Student Full',
-          email: 'entry-student@payloadcms.com',
+          displayName: 'Entry Learner',
         },
       })
 
@@ -48,7 +46,7 @@ describe('ContestEntries Collection', () => {
         collection: 'contest-entries',
         data: {
           contest: contest.id,
-          student: student.id,
+          learner: learner.id,
         },
       })
 
@@ -60,7 +58,7 @@ describe('ContestEntries Collection', () => {
       expect(entry.joinedAt).toBeDefined()
 
       await payload.delete({ collection: 'contest-entries', id: entry.id })
-      await payload.delete({ collection: 'students', id: student.id })
+      await payload.delete({ collection: 'learners', id: learner.id })
       await payload.delete({ collection: 'contests', id: contest.id })
       await payload.delete({ collection: 'paths', id: path.id })
     })
@@ -81,12 +79,10 @@ describe('ContestEntries Collection', () => {
         },
       })
 
-      const student = await payload.create({
-        collection: 'students',
+      const learner = await payload.create({
+        collection: 'learners',
         data: {
-          displayName: 'Score Student',
-          fullName: 'Score Student Full',
-          email: 'score-student@payloadcms.com',
+          displayName: 'Score Learner',
         },
       })
 
@@ -94,7 +90,7 @@ describe('ContestEntries Collection', () => {
         collection: 'contest-entries',
         data: {
           contest: contest.id,
-          student: student.id,
+          learner: learner.id,
         },
       })
 
@@ -113,12 +109,12 @@ describe('ContestEntries Collection', () => {
       expect(updated.questionsCorrect).toBe(4)
 
       await payload.delete({ collection: 'contest-entries', id: entry.id })
-      await payload.delete({ collection: 'students', id: student.id })
+      await payload.delete({ collection: 'learners', id: learner.id })
       await payload.delete({ collection: 'contests', id: contest.id })
       await payload.delete({ collection: 'paths', id: path.id })
     })
 
-    it('queries entries by contest and student', async () => {
+    it('queries entries by contest and learner', async () => {
       const path = await payload.create({
         collection: 'paths',
         data: { title: 'Query Path' },
@@ -134,12 +130,10 @@ describe('ContestEntries Collection', () => {
         },
       })
 
-      const student = await payload.create({
-        collection: 'students',
+      const learner = await payload.create({
+        collection: 'learners',
         data: {
-          displayName: 'Query Student',
-          fullName: 'Query Student Full',
-          email: 'query-student@payloadcms.com',
+          displayName: 'Query Learner',
         },
       })
 
@@ -147,14 +141,14 @@ describe('ContestEntries Collection', () => {
         collection: 'contest-entries',
         data: {
           contest: contest.id,
-          student: student.id,
+          learner: learner.id,
         },
       })
 
       const found = await payload.find({
         collection: 'contest-entries',
         where: {
-          and: [{ contest: { equals: contest.id } }, { student: { equals: student.id } }],
+          and: [{ contest: { equals: contest.id } }, { learner: { equals: learner.id } }],
         },
       })
 
@@ -164,7 +158,7 @@ describe('ContestEntries Collection', () => {
       for (const doc of found.docs) {
         await payload.delete({ collection: 'contest-entries', id: doc.id })
       }
-      await payload.delete({ collection: 'students', id: student.id })
+      await payload.delete({ collection: 'learners', id: learner.id })
       await payload.delete({ collection: 'contests', id: contest.id })
       await payload.delete({ collection: 'paths', id: path.id })
     })
@@ -185,12 +179,10 @@ describe('ContestEntries Collection', () => {
         },
       })
 
-      const student = await payload.create({
-        collection: 'students',
+      const learner = await payload.create({
+        collection: 'learners',
         data: {
-          displayName: 'Dup Student',
-          fullName: 'Dup Student Full',
-          email: 'dup-student@payloadcms.com',
+          displayName: 'Dup Learner',
         },
       })
 
@@ -198,14 +190,14 @@ describe('ContestEntries Collection', () => {
         collection: 'contest-entries',
         data: {
           contest: contest.id,
-          student: student.id,
+          learner: learner.id,
         },
       })
 
       const found = await payload.find({
         collection: 'contest-entries',
         where: {
-          and: [{ contest: { equals: contest.id } }, { student: { equals: student.id } }],
+          and: [{ contest: { equals: contest.id } }, { learner: { equals: learner.id } }],
         },
       })
 
@@ -215,7 +207,7 @@ describe('ContestEntries Collection', () => {
       for (const doc of found.docs) {
         await payload.delete({ collection: 'contest-entries', id: doc.id })
       }
-      await payload.delete({ collection: 'students', id: student.id })
+      await payload.delete({ collection: 'learners', id: learner.id })
       await payload.delete({ collection: 'contests', id: contest.id })
       await payload.delete({ collection: 'paths', id: path.id })
     })

@@ -42,7 +42,7 @@ Cross-package changes that affect API contracts, permissions, or data model **mu
 
 - **Tipo:** regra | API | schema | correção | documentação
 - **Repositorio:** manager | bot | ambos
-- **Impacto:** what changes for the student, teacher, or integration
+- **Impacto:** what changes for the learner, author, or integration
 - **Docs:** list of files updated
 ```
 

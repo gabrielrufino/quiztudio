@@ -6,70 +6,67 @@ O Quiztudio tem dois serviços principais, um banco de dados e serviços externo
 
 ```mermaid
 flowchart LR
-    subgraph Usuarios
-        AL[Aluno]
-        PR[Professor / Coordenador / Admin]
+    subgraph Users
+        L[Learner]
+        A[Author / Admin]
     end
 
-    TG[API do Telegram]
+    TG[Telegram API]
 
     subgraph quiztudio-bot
-        BOT[Bot grammY<br/>comandos, enquetes, callbacks]
-        JOB[Job de lembretes<br/>a cada minuto]
+        BOT[grammY bot<br/>commands, polls, callbacks]
+        JOB[Reminder job<br/>every minute]
     end
 
     subgraph quiztudio-manager
-        ADM[Painel Payload<br/>/admin]
-        API[API REST e GraphQL<br/>/api]
-        END[Endpoints customizados<br/>onboarding, reemissão, ranking, questão aleatória]
+        ADM[Payload admin panel<br/>/admin]
+        API[REST & GraphQL API<br/>/api]
+        END[Custom endpoints<br/>register, leaderboard, random question]
     end
 
     DB[(MongoDB)]
-    MAIL[Serviço de e-mail<br/>convites]
 
-    AL <-->|mensagens e enquetes| TG
+    L <-->|messages & polls| TG
     TG <-->|long polling| BOT
     JOB --> BOT
     BOT -->|HTTP + API key| API
-    PR -->|navegador| ADM
+    A -->|browser| ADM
     ADM --> DB
     API --> DB
     END --> DB
-    API -.->|ao criar aluno| MAIL
 ```
 
-## Componentes
+## Components
 
 ### quiztudio-manager
 
-- **Stack:** Payload CMS v3 sobre Next.js (App Router), com MongoDB.
-- **Responsabilidades:**
-  - painel administrativo em `/admin`;
-  - coleções e regras de acesso;
-  - endpoints customizados do domínio;
-  - envio de convite por e-mail.
-- **Repositório:** `quiztudio-manager/`.
+- **Stack:** Payload CMS v3 on Next.js (App Router), with MongoDB.
+- **Responsibilities:**
+  - Admin panel at `/admin`
+  - Collections and access control
+  - Custom domain endpoints
+- **Repository:** `apps/manager/`
 
 ### quiztudio-bot
 
-- **Stack:** grammY (Telegram), cron e Vitest.
-- **Responsabilidades:**
-  - comandos (`/start`, `/my-class`, `/leaderboard`) e vínculo por código de convite no `/start`;
-  - navegação de cursos por botões;
-  - entrega de questões como enquetes de quiz;
-  - processamento das respostas (`poll_answer`), com atualização de sequência, progresso e XP;
-  - lembretes de estudo para alunos que não completaram lições.
-- **Não tem banco próprio.** Todo estado fica no manager.
-- **Repositório:** `quiztudio-bot/`.
+- **Stack:** grammY (Telegram), cron, and Vitest.
+- **Responsibilities:**
+  - Commands (`/start`, `/leaderboard`) with self-registration via `/start`
+  - Course navigation via buttons
+  - Quiz poll delivery
+  - Poll answer processing (`poll_answer`) with streak, progress, and XP updates
+  - Study reminders for learners who haven't completed lessons
+- **No database of its own.** All state lives in the manager.
+- **Repository:** `apps/bot/`
 
 ### MongoDB
 
-- Armazena todas as coleções do Payload. Os nomes das coleções no banco seguem o `slug`, por exemplo `xp-transactions`.
+- Stores all Payload collections. Collection names in the database follow the `slug`, for example `xp-transactions`.
 
-## Pontos importantes
+## Important notes
 
-- **Autenticação do bot:** o bot chama o manager com um usuário do papel `bot` e um API key no cabeçalho `Authorization: users API-Key <token>`. Ver [API](api.md).
-- **Estado sem banco no bot:** o bot guarda apenas o estado do vínculo (aguardando código ou aguardando confirmação) em memória. Se o processo reiniciar, o aluno envia `/start` de novo.
-- **Contadores de tentativas em memória:** os limites de tentativas de vínculo (por conta do Telegram e global) ficam na memória do manager. Não sobrevivem a reinício e não são compartilhados entre instâncias.
-- **Horário:** o job de lembretes usa o fuso horário configurado na instituição (padrão: `America/Sao_Paulo`). O restante do sistema não define fuso explícito.
-- **Dois repositórios, um contrato:** mudanças nos endpoints do manager afetam o bot. Ver [Changelog](../changelog/README.md).
+- **Bot authentication:** the bot calls the manager with a user of role `bot` and an API key in the `Authorization: users API-Key <token>` header. See [API](api.md).
+- **Stateless bot:** the bot stores no persistent state. Learners self-register via `/start`.
+- **Rate limiting in memory:** registration attempt limits (per Telegram account and global) are stored in the manager's memory. They don't survive restarts and aren't shared between instances.
+- **Timezone:** the reminder job uses the timezone configured in bot-config (default: `UTC`). The rest of the system doesn't define an explicit timezone.
+- **Two repositories, one contract:** changes to manager endpoints affect the bot. See [Changelog](../changelog/README.md).

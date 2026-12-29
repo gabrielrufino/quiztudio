@@ -28,10 +28,10 @@ Create a local `.env` copying `.env.example`.
 - **Payload CMS Integration:**
   - Base clients (`src/clients/client.ts`) append `/api` to the `MANAGER_BASE_URL`.
   - Auth header format required for API requests is: `Authorization: users API-Key <token>`.
-  - Available clients: `StudentsClient`, `ClassesClient`, `QuestionsClient`, `AnswersClient`, `PathsClient`, `ContestsClient`, `ContestEntriesClient`, `InstitutionClient`, `ReminderSettingsClient`, `AnnouncementsClient`.
+  - Available clients: `LearnersClient`, `BotConfigClient`, `QuestionsClient`, `AnswersClient`, `PathsClient`, `ContestsClient`, `ContestEntriesClient`, `ReminderSettingsClient`, `AnnouncementsClient`.
 - **Bot & Scheduling:**
   - Entry point is `src/index.ts` which boots the Telegram `bot` and starts `LessonReminderJob` and `AnnouncementJob`.
-  - `LessonReminderJob` runs every minute (`* * * * *`), checks the institution timezone and reminder settings, and sends reminders to students who haven't completed a lesson that day.
+  - `LessonReminderJob` runs every minute (`* * * * *`), checks the bot timezone and reminder settings, and sends reminders to learners who haven't completed a lesson that day.
   - `AnnouncementJob` runs every minute (`* * * * *`), fetches pending announcements from the manager, resolves target recipients, and sends formatted messages via Telegram.
 - **CommonJS Module Emit:**
   - Target environment compiles code as **CommonJS** (`"module": "commonjs"`).

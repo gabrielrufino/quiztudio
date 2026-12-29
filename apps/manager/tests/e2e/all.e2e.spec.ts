@@ -216,74 +216,22 @@ test.describe('Admin Panel', () => {
   })
 
   // ---------------------------------------------------------------------------
-  // Classes
+  // Learners
   // ---------------------------------------------------------------------------
-  test('can navigate to list view of Classes', async ({ page }) => {
+  test('can navigate to list view of Learners', async ({ page }) => {
     await login({ page, user: testUser })
-    await page.goto('/admin/collections/classes')
-    await expect(page).toHaveURL('/admin/collections/classes')
-    const listViewArtifact = page.locator('h1', { hasText: 'Classes' }).first()
+    await page.goto('/admin/collections/learners')
+    await expect(page).toHaveURL('/admin/collections/learners')
+    const listViewArtifact = page.locator('h1', { hasText: 'Learners' }).first()
     await expect(listViewArtifact).toBeVisible()
   })
 
-  test('can navigate to edit view of Classes', async ({ page }) => {
+  test('can navigate to edit view of Learners', async ({ page }) => {
     await login({ page, user: testUser })
-    await page.goto('/admin/collections/classes/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/classes\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="name"]')
-    await expect(editViewArtifact).toBeVisible()
-  })
-
-  // ---------------------------------------------------------------------------
-  // Students
-  // ---------------------------------------------------------------------------
-  test('can navigate to list view of Students', async ({ page }) => {
-    await login({ page, user: testUser })
-    await page.goto('/admin/collections/students')
-    await expect(page).toHaveURL('/admin/collections/students')
-    const listViewArtifact = page.locator('h1', { hasText: 'Students' }).first()
-    await expect(listViewArtifact).toBeVisible()
-  })
-
-  test('can navigate to edit view of Students', async ({ page }) => {
-    await login({ page, user: testUser })
-    await page.goto('/admin/collections/students/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/students\/[a-zA-Z0-9-_]+/)
+    await page.goto('/admin/collections/learners/create')
+    await expect(page).toHaveURL(/\/admin\/collections\/learners\/[a-zA-Z0-9-_]+/)
     const editViewArtifact = page.locator('input[name="displayName"]')
     await expect(editViewArtifact).toBeVisible()
-  })
-
-  test('shows the Telegram access panel and unlinks a linked student', async ({ page }) => {
-    const payload = await getPayload({ config: await loadConfig() })
-    const telegramId = 9100000000 + Math.floor(Math.random() * 99_999_999)
-    const student = await payload.create({
-      collection: 'students',
-      data: {
-        displayName: 'E2E Panel Student',
-        fullName: 'E2E Panel Student',
-        email: `e2e-panel-${Date.now()}@payloadcms.com`,
-        telegramId,
-      },
-    })
-
-    try {
-      await login({ page, user: testUser })
-      await page.goto(`/admin/collections/students/${student.id}`)
-      await expect(page.getByText('Telegram access')).toBeVisible()
-      await expect(page.getByText(/^Linked to Telegram/)).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Reissue invite' })).toBeDisabled()
-
-      page.once('dialog', (dialog) => dialog.accept())
-      await page.getByRole('button', { name: 'Unlink Telegram' }).click()
-
-      await expect(page.getByText('Not linked. No active invite code.')).toBeVisible({
-        timeout: 15000,
-      })
-      const unlinked = await payload.findByID({ collection: 'students', id: student.id, depth: 0 })
-      expect(unlinked.telegramId).toBeFalsy()
-    } finally {
-      await payload.delete({ collection: 'students', id: student.id }).catch(() => {})
-    }
   })
 
   // ---------------------------------------------------------------------------
@@ -311,7 +259,7 @@ test.describe('Admin Panel', () => {
 // ===========================================================================
 test.describe('Custom Endpoints', () => {
   // Pre-created data IDs shared across tests
-  let telegramStudentId: string | null = null
+  let telegramLearnerId: string | null = null
   let e2eQuestionIds: string[] = []
   // API key of the bot user, sent the same way the Telegram bot does it
   let botApiKey = ''
@@ -359,31 +307,20 @@ test.describe('Custom Endpoints', () => {
     ).docs) {
       await p.delete({ collection: 'questions', id: doc.id }).catch(() => {})
     }
-    // Students
+    // Learners
     for (const doc of (
       await p.find({
-        collection: 'students',
-        where: { displayName: { equals: 'E2E Telegram Student' } },
+        collection: 'learners',
+        where: { displayName: { equals: 'E2E Telegram Learner' } },
       })
     ).docs) {
-      await p.delete({ collection: 'students', id: doc.id }).catch(() => {})
-    }
-    for (const doc of (
-      await p.find({ collection: 'students', where: { email: { contains: 'e2e-temp-' } } })
-    ).docs) {
-      await p.delete({ collection: 'students', id: doc.id }).catch(() => {})
+      await p.delete({ collection: 'learners', id: doc.id }).catch(() => {})
     }
     // Paths
     for (const doc of (
-      await p.find({ collection: 'paths', where: { title: { equals: 'Cuidados com a Saúde' } } })
+      await p.find({ collection: 'paths', where: { title: { equals: 'JavaScript Basics' } } })
     ).docs) {
       await p.delete({ collection: 'paths', id: doc.id }).catch(() => {})
-    }
-    // Classes
-    for (const doc of (
-      await p.find({ collection: 'classes', where: { name: { contains: 'E2E' } } })
-    ).docs) {
-      await p.delete({ collection: 'classes', id: doc.id }).catch(() => {})
     }
     // Answers
     for (const doc of (
@@ -392,49 +329,39 @@ test.describe('Custom Endpoints', () => {
       await p.delete({ collection: 'answers', id: doc.id }).catch(() => {})
     }
 
-    // Create student for progress tracking
-    const student = await p.create({
-      collection: 'students',
+    // Create learner for progress tracking
+    const learner = await p.create({
+      collection: 'learners',
       data: {
-        displayName: 'E2E Telegram Student',
-        fullName: 'E2E Telegram Full Name',
-        email: 'e2e-telegram-student@payloadcms.com',
-        password: 'e2e123',
-        telegram: {
-          id: 9001234567,
-          username: 'e2e_student',
-          firstName: 'E2E',
-          lastName: 'Student',
-          locale: 'pt',
-          isActive: true,
-        },
+        displayName: 'E2E Telegram Learner',
+        telegramId: 9001234567,
       },
     })
-    telegramStudentId = student.id
+    telegramLearnerId = learner.id
 
     // Build test path with embedded sections and lessons
     const pathDoc = await p.create({
       collection: 'paths',
       data: {
-        title: 'Cuidados com a Saúde',
-        description: 'Test health path for e2e',
+        title: 'JavaScript Basics',
+        description: 'Test JavaScript path for e2e',
         isActive: true,
         sections: [
           {
-            title: 'Hydration Basics',
-            slug: 'hydration-basics',
-            themeIcon: '💧',
-            description: 'Learn about water intake',
+            title: 'Variables',
+            slug: 'variables',
+            themeIcon: '📦',
+            description: 'Learn about variables',
             order: 1,
-            lessons: [{ title: 'Water Intake Guide', order: 1, xpReward: 30 }],
+            lessons: [{ title: 'let and const', order: 1, xpReward: 30 }],
           },
           {
-            title: 'Nutrition',
-            slug: 'nutrition',
-            themeIcon: '🥗',
-            description: 'Healthy eating basics',
+            title: 'Functions',
+            slug: 'functions',
+            themeIcon: '⚡',
+            description: 'Function basics',
             order: 2,
-            lessons: [{ title: 'Healthy Eating Tips', order: 1, xpReward: 30 }],
+            lessons: [{ title: 'Arrow functions', order: 1, xpReward: 30 }],
           },
         ],
       },
@@ -443,36 +370,36 @@ test.describe('Custom Endpoints', () => {
     await p.update({
       collection: 'paths',
       id: pathDoc.id,
-      data: { usersProgress: [{ user: student.id, completedLessonIds: [], questionsAnswered: 0 }] },
+      data: { usersProgress: [{ user: learner.id, completedLessonIds: [], questionsAnswered: 0 }] },
     })
 
     // Create test questions referencing the path lessons
-    const waterQuestion = await p.create({
+    const letConstQuestion = await p.create({
       collection: 'questions',
       data: {
-        description: 'How much water should you drink daily?',
+        description: 'Which keyword declares a constant variable?',
         options: [
-          { text: '8 glasses', isCorrect: true },
-          { text: '2 liters', isCorrect: false },
-          { text: 'Only when thirsty', isCorrect: false },
+          { text: 'const', isCorrect: true },
+          { text: 'let', isCorrect: false },
+          { text: 'var', isCorrect: false },
         ],
-        lessonKeys: [{ ref: `${pathDoc.id}|hydration-basics|1` }],
+        lessonKeys: [{ ref: `${pathDoc.id}|variables|1` }],
       },
     })
 
-    const proteinQuestion = await p.create({
+    const arrowQuestion = await p.create({
       collection: 'questions',
       data: {
-        description: 'Which food group provides protein?',
+        description: 'Which is a valid arrow function?',
         options: [
-          { text: 'Dairy', isCorrect: true },
-          { text: 'Grains', isCorrect: false },
+          { text: '() => {}', isCorrect: true },
+          { text: 'function() => {}', isCorrect: false },
         ],
-        lessonKeys: [{ ref: `${pathDoc.id}|nutrition|1` }],
+        lessonKeys: [{ ref: `${pathDoc.id}|functions|1` }],
       },
     })
 
-    e2eQuestionIds = [waterQuestion.id, proteinQuestion.id]
+    e2eQuestionIds = [letConstQuestion.id, arrowQuestion.id]
   })
 
   test.afterAll(async () => {
@@ -489,83 +416,30 @@ test.describe('Custom Endpoints', () => {
     ).docs) {
       await p.delete({ collection: 'users', id: doc.id }).catch(() => {})
     }
-    // Delete tracked E2E questions by ID (covers both water and protein questions)
+    // Delete tracked E2E questions by ID (covers both letConstQuestion and arrowQuestion)
     for (const id of e2eQuestionIds) {
       await p.delete({ collection: 'questions', id }).catch(() => {})
     }
-    if (telegramStudentId) {
-      await p.delete({ collection: 'students', id: telegramStudentId }).catch(() => {})
+    if (telegramLearnerId) {
+      await p.delete({ collection: 'learners', id: telegramLearnerId }).catch(() => {})
     }
     await cleanupBotUser()
     for (const doc of (
-      await p.find({ collection: 'paths', where: { title: { equals: 'Cuidados com a Saúde' } } })
+      await p.find({ collection: 'paths', where: { title: { equals: 'JavaScript Basics' } } })
     ).docs) {
       await p.delete({ collection: 'paths', id: doc.id }).catch(() => {})
     }
     // Cleanup any remaining E2E data
     for (const doc of (
-      await p.find({ collection: 'students', where: { email: { contains: 'e2e-temp-' } } })
+      await p.find({ collection: 'learners', where: { displayName: { contains: 'E2E' } } })
     ).docs) {
-      await p.delete({ collection: 'students', id: doc.id }).catch(() => {})
-    }
-    for (const doc of (
-      await p.find({ collection: 'classes', where: { name: { contains: 'E2E' } } })
-    ).docs) {
-      await p.delete({ collection: 'classes', id: doc.id }).catch(() => {})
+      await p.delete({ collection: 'learners', id: doc.id }).catch(() => {})
     }
     for (const doc of (
       await p.find({ collection: 'answers', where: { poll_id: { contains: 'E2E' } } })
     ).docs) {
       await p.delete({ collection: 'answers', id: doc.id }).catch(() => {})
     }
-  })
-
-  // ---------------------------------------------------------------------------
-  // POST /api/students/onboarding
-  // ---------------------------------------------------------------------------
-  test.describe('POST /api/students/onboarding', () => {
-    test('rejects missing code', async () => {
-      const response = await fetch(`${baseURL}/api/students/onboarding`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ telegramId: 9001234567 }),
-      })
-      expect(response.status).toBe(400)
-    })
-
-    test('rejects unknown invite code', async () => {
-      const response = await fetch(`${baseURL}/api/students/onboarding`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: 'ZZZZZZZZ', telegramId: 9001234567 }),
-      })
-      expect(response.status).toBe(401)
-    })
-  })
-
-  // ---------------------------------------------------------------------------
-  // POST /api/students/:id/reissue-invite and /unlink-telegram
-  // ---------------------------------------------------------------------------
-  test.describe('Coordinator student actions', () => {
-    test('reissue-invite requires authentication', async () => {
-      const response = await fetch(
-        `${baseURL}/api/students/000000000000000000000000/reissue-invite`,
-        {
-          method: 'POST',
-        },
-      )
-      expect(response.status).toBe(401)
-    })
-
-    test('unlink-telegram requires authentication', async () => {
-      const response = await fetch(
-        `${baseURL}/api/students/000000000000000000000000/unlink-telegram`,
-        {
-          method: 'POST',
-        },
-      )
-      expect(response.status).toBe(401)
-    })
   })
 
   // ---------------------------------------------------------------------------
@@ -599,12 +473,12 @@ test.describe('Custom Endpoints', () => {
       const p = await getAuthedPayload()
       const paths = await p.find({
         collection: 'paths',
-        where: { 'sections.lessons.title': { equals: 'Water Intake Guide' } },
+        where: { 'sections.lessons.title': { equals: 'let and const' } },
         limit: 1,
       })
       expect(paths.docs.length).toBeGreaterThan(0)
       const pathDoc = paths.docs[0] as any
-      const section = pathDoc.sections?.find((s: any) => s.title === 'Hydration Basics')
+      const section = pathDoc.sections?.find((s: any) => s.title === 'Variables')
       const lessonRef = `${pathDoc.id}|${section.slug}|1`
 
       const response = await fetch(
@@ -654,22 +528,22 @@ test.describe('Custom Endpoints', () => {
 
       const questions = await p.find({
         collection: 'questions',
-        where: { description: { contains: 'How much water' } },
+        where: { description: { contains: 'Which keyword declares a constant' } },
       })
       expect(questions.docs.length).toBeGreaterThan(0)
       const questionId = questions.docs[0].id
 
-      const student = (
+      const learner = (
         await p.find({
-          collection: 'students',
-          where: { displayName: { equals: 'E2E Telegram Student' } },
+          collection: 'learners',
+          where: { displayName: { equals: 'E2E Telegram Learner' } },
         })
       ).docs[0]
 
       const answerPayload = {
         poll_id: `E2E-ANSWER-${Date.now()}`,
         question: questionId,
-        user: student.id,
+        user: learner.id,
         selected_option: 0,
         is_correct: true,
       }
@@ -717,20 +591,8 @@ test.describe('Custom Endpoints', () => {
       expect([401, 403]).toContain(response.status)
     })
 
-    test('rejects anonymous reads of students (email and telegramId are personal data)', async () => {
-      const response = await fetch(`${baseURL}/api/students`)
-      expect([401, 403]).toContain(response.status)
-    })
-
-    test('lets the bot read students with its API key', async () => {
-      const response = await fetch(`${baseURL}/api/students?where[telegramId][equals]=9001234567`, {
-        headers: botHeaders(),
-      })
-      expect(response.status).toBe(200)
-    })
-
     test('rejects unauthenticated access to protected custom endpoints', async () => {
-      const response2 = await fetch(`${baseURL}/api/students/leaderboard`)
+      const response2 = await fetch(`${baseURL}/api/learners/leaderboard`)
       expect(response2.status).toBe(401)
     })
   })
@@ -739,22 +601,6 @@ test.describe('Custom Endpoints', () => {
   // Write Operations via API
   // ---------------------------------------------------------------------------
   test.describe('Write Operations via API', () => {
-    test('creates a class via API', async () => {
-      const p = await getAuthedPayload()
-
-      const cls = await p.create({
-        collection: 'classes',
-        data: {
-          name: `E2E API Class ${Date.now()}`,
-          description: 'Class created via API test',
-        },
-      })
-      expect(cls.id).toBeDefined()
-      expect(cls.name).toMatch(/^E2E API Class/)
-
-      await p.delete({ collection: 'classes', id: cls.id }).catch(() => {})
-    })
-
     test('creates a path with embedded sections and lessons via API', async () => {
       const p = await getAuthedPayload()
 
@@ -801,22 +647,20 @@ test.describe('Custom Endpoints', () => {
       await p.delete({ collection: 'paths', id: path.id }).catch(() => {})
     })
 
-    test('creates a student via API', async () => {
+    test('creates a learner via API', async () => {
       const p = await getAuthedPayload()
 
-      const student = await p.create({
-        collection: 'students',
+      const learner = await p.create({
+        collection: 'learners',
         data: {
-          displayName: `E2E API Student ${Date.now()}`,
-          fullName: `E2E API Full Name ${Date.now()}`,
-          email: `e2e-api-student-${Date.now()}@payloadcms.com`,
-          password: 'e2e123',
+          displayName: `E2E API Learner ${Date.now()}`,
+          telegramId: 9000000000 + Math.floor(Math.random() * 999999),
         },
       })
-      expect(student.id).toBeDefined()
-      expect(student.displayName).toMatch(/^E2E API Student/)
+      expect(learner.id).toBeDefined()
+      expect(learner.displayName).toMatch(/^E2E API Learner/)
 
-      await p.delete({ collection: 'students', id: student.id }).catch(() => {})
+      await p.delete({ collection: 'learners', id: learner.id }).catch(() => {})
     })
   })
 })

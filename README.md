@@ -1,6 +1,8 @@
 # Quiztudio
 
-Monorepo do Quiztudio — plataforma de quizzes integrada ao Telegram para aprendizado e competição entre estudantes.
+Plataforma open-source para criar bots de quiz no Telegram com trilhas de aprendizado.
+
+Cada instalação do Quiztudio é um bot temático independente — um bot de JavaScript, um de inglês, um de matemática, ou qualquer outro assunto que você quiser ensinar através de quizzes.
 
 ## Estrutura
 
@@ -8,8 +10,7 @@ Monorepo do Quiztudio — plataforma de quizzes integrada ao Telegram para apren
 quiztudio/
 ├── apps/
 │   ├── bot/          Telegram bot (grammY + TypeScript)
-│   ├── manager/      Backend (Payload CMS v3 + Next.js + MongoDB)
-│   └── website/      Website público (em desenvolvimento)
+│   └── manager/      Backend (Payload CMS v3 + Next.js + MongoDB)
 ├── packages/
 │   ├── docs/         Documentação (regras de negócio, técnica, ADRs)
 │   └── shared/       Tipos e utilitários compartilhados
@@ -17,6 +18,15 @@ quiztudio/
 ├── pnpm-workspace.yaml
 └── README.md
 ```
+
+## Como funciona
+
+1. **Deploy** uma instância do Quiztudio para o seu assunto
+2. **Crie trilhas** com seções e lições no painel admin
+3. **Adicione questões** de múltipla escolha ligadas às lições
+4. **Aprendizes** entram pelo Telegram com `/start` e começam a estudar
+5. Cada questão é entregue como uma **enquete de quiz** no Telegram
+6. O sistema acompanha progresso, XP, streak e ranking automaticamente
 
 ## Pré-requisitos
 
@@ -76,7 +86,7 @@ docs(docs): update API contract for contests endpoint
 
 ### Bot (`apps/bot`)
 
-Telegram bot construído com [grammY](https://grammy.dev/). Gerencia interação com estudantes: comandos, quizzes via polls, lembretes de lição e anúncios.
+Telegram bot construído com [grammY](https://grammy.dev/). Gerencia interação com aprendizes: comandos, quizzes via polls, lembretes de lição e anúncios.
 
 - **Linguagem:** TypeScript (CommonJS)
 - **Testes:** Vitest + Stryker

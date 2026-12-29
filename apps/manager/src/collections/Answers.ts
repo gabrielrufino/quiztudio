@@ -29,17 +29,8 @@ export const Answers: CollectionConfig = {
     {
       name: 'user',
       type: 'relationship',
-      relationTo: 'students',
+      relationTo: 'learners',
       required: true,
-    },
-    {
-      name: 'class',
-      type: 'relationship',
-      relationTo: 'classes',
-      required: false,
-      admin: {
-        description: 'Class associated with this answer session',
-      },
     },
     {
       name: 'selected_option',

@@ -65,7 +65,6 @@ The e2e server runs on port `3100` with its own build directory (`.next-e2e`). I
 - **`pnpm test:e2e:db:up`**: Starts the local MongoDB (Docker) required for E2E tests.
 - **`pnpm test:e2e:db:down`**: Stops the local MongoDB used for E2E tests.
 - **`pnpm seed`**: Seeds the database with sample data.
-- **`pnpm migrate:invites`**: Lists students with legacy bcrypt invite codes. Add `--apply` to reissue them by email.
 - **`pnpm prepare`**: Sets up Git hooks via Husky.
 
 ---
@@ -74,80 +73,48 @@ The e2e server runs on port `3100` with its own build directory (`.next-e2e`). I
 
 ```mermaid
 erDiagram
-    USERS ||--o{ CLASSES : "teacher"
     USERS ||--o{ PATHS : "author"
     USERS ||--o{ QUESTIONS : "author"
-    MEDIA ||--o{ STUDENTS : "avatar"
-    MEDIA ||--o{ INSTITUTION : "logo"
-    STUDENTS ||--o{ XP_TRANSACTIONS : "earned"
-    STUDENTS ||--o{ CLASSES : "enrolledIn"
-    STUDENTS ||--o{ CONTEST_ENTRIES : "joined"
-    CLASSES }o--o{ PATHS : "offers"
-    ANSWERS }o--o{ QUESTIONS : "responds"
-    ANSWERS }o--o{ STUDENTS : "by"
-    ANSWERS }o--o{ CLASSES : "in"
-    PATHS ||--o{ STUDENTS : "progress"
-    PATHS }o--o{ CONTESTS : "usedIn"
-    CLASSES }o--o{ CONTESTS : "eligible"
-    CONTESTS ||--o{ CONTEST_ENTRIES : "has"
     USERS ||--o{ ANNOUNCEMENTS : "author"
-    CLASSES }o--o{ ANNOUNCEMENTS : "targets"
+    MEDIA ||--o{ LEARNERS : "avatar"
+    MEDIA ||--o{ BOT_CONFIG : "logo"
+    LEARNERS ||--o{ XP_TRANSACTIONS : "earned"
+    LEARNERS ||--o{ CONTEST_ENTRIES : "joined"
+    ANSWERS }o--o{ QUESTIONS : "responds"
+    ANSWERS }o--o{ LEARNERS : "by"
+    PATHS ||--o{ LEARNERS : "progress"
+    PATHS }o--o{ CONTESTS : "usedIn"
+    CONTESTS ||--o{ CONTEST_ENTRIES : "has"
     PATHS }o--o{ ANNOUNCEMENTS : "targets"
-    STUDENTS }o--o{ ANNOUNCEMENTS : "targets"
+    LEARNERS }o--o{ ANNOUNCEMENTS : "targets"
     REMINDER_SETTINGS
+    BOT_CONFIG
 
     USERS {
         ObjectId id
         string name
-        string role
+        string role "admin | author | bot"
     }
 
-    STUDENTS {
+    LEARNERS {
         ObjectId id
         string displayName
-        string fullName
-        string matricula
-        string email
         ObjectId avatar
-        string inviteCodeHash
-        date inviteCodeExpiresAt
-        date inviteCodeUsedAt
         number telegramId
         number streak
         date lastActiveDate
         number totalXP
         number leaderboardPosition
-        string[] classes
     }
 
-    CLASSES {
+    BOT_CONFIG {
         ObjectId id
-        string name
+        string botName
         string description
-        ObjectId teacher
-        string[] students
-        string[] paths
-    }
-
-    INSTITUTION {
-        ObjectId id
-        string fantasyName
-        string legalName
-        string taxId
-        string email
-        string phone
         string timezone
-        Address address
+        string welcomeMessage
+        string language
         ObjectId logo
-        boolean isActive
-    }
-
-    Address {
-        string street
-        string city
-        string state
-        string postalCode
-        string country
     }
 
     MEDIA {
@@ -161,7 +128,7 @@ erDiagram
         ObjectId id
         ObjectId user
         number amount
-        string reason
+        string reason "lesson_complete | section_bonus | path_bonus | daily_streak | contest_bonus | penalty"
         json context
         datetime createdAt
         datetime updatedAt
@@ -230,7 +197,6 @@ erDiagram
         string poll_id
         ObjectId question
         ObjectId user
-        ObjectId class
         number selected_option
         boolean is_correct
     }
@@ -248,7 +214,6 @@ erDiagram
         string name
         string description
         ObjectId[] paths
-        ObjectId[] classes
         datetime startsAt
         datetime endsAt
         number xpMultiplier
@@ -260,7 +225,7 @@ erDiagram
     CONTEST_ENTRIES {
         ObjectId id
         ObjectId contest
-        ObjectId student
+        ObjectId learner
         datetime joinedAt
         number score
         number questionsAttempted
@@ -275,9 +240,8 @@ erDiagram
         string message
         datetime scheduledAt
         string status "pending | sent | failed"
-        ObjectId[] targetClasses
         ObjectId[] targetPaths
-        ObjectId[] targetStudents
+        ObjectId[] targetLearners
         datetime sentAt
         datetime createdAt
         datetime updatedAt
@@ -288,19 +252,18 @@ erDiagram
 
 ## 🏛️ Collections & Architecture
 
-- **`Users`**: Admin users with authentication access to the Payload admin panel. Roles: admin, coordinator, teacher, bot.
+- **`Users`**: Admin users with authentication access to the Payload admin panel. Roles: admin, author, bot.
 - **`Media`**: Uploaded media management (avatars, logos, etc.). Public read access, admin-only mutations.
-- **`Institution`** (Global): Single institution configuration — fantasy name, legal name, tax ID, email, phone, timezone, address, logo, and active status. Accessible by admins, coordinators, and the bot (read only).
-- **`ReminderSettings`**: Configurable study reminders — days of week, times (in institution timezone), and optional custom message. Readable by admins, coordinators, and the bot. Writable by admins and coordinators only.
-- **`Students`**: Learner profiles with Telegram integration, engagement tracking (streak, XP, leaderboard position), class enrollments, and a single-use invite code (HMAC-hashed, 30-day expiry) for secure onboarding. Only admins and coordinators can change the Telegram ID.
-- **`Questions`**: Quiz questions with difficulty levels, explanations, and options (2 to 5 options, exactly one correct). Linked to lessons via composite keys.
-- **`Answers`**: Records of student responses to questions, tracked per poll session.
-- **`Classes`**: Course groupings, linking teachers to students and paths.
+- **`BotConfig`** (Global): Single bot configuration — name, description, timezone, welcome message, language, and logo. Accessible by admins and the bot (read only).
+- **`ReminderSettings`**: Configurable study reminders — days of week, times (in bot timezone), and optional custom message. Readable by admins and the bot. Writable by admins only.
+- **`Learners`**: Learner profiles with Telegram integration, engagement tracking (streak, XP, leaderboard position). Self-registered via `/start` command in the bot. Only admins can change the Telegram ID.
+- **`Questions`**: Quiz questions with options (2 to 5 options, exactly one correct). Linked to lessons via composite keys.
+- **`Answers`**: Records of learner responses to questions, tracked per poll session.
 - **`Paths`**: Learning paths containing nested sections (with embedded lessons) and inline user progress tracking.
-- **`XPTransactions`**: Audit log of XP earned or spent by students (lesson complete, section bonus, path bonus, daily streak, contest bonus, penalties).
-- **`Contests`**: Time-bounded competitions with configurable XP multipliers, paths, eligible classes, and leaderboard visibility.
-- **`ContestEntries`**: Join records linking students to contests, tracking per-contest scores and question stats.
-- **`Announcements`**: Scheduled messages sent by the bot to students. Segmented by classes, paths, or individual students. Status: pending, sent, or failed.
+- **`XPTransactions`**: Audit log of XP earned or spent by learners (lesson complete, section bonus, path bonus, daily streak, contest bonus, penalties).
+- **`Contests`**: Time-bounded competitions with configurable XP multipliers, paths, and leaderboard visibility.
+- **`ContestEntries`**: Join records linking learners to contests, tracking per-contest scores and question stats.
+- **`Announcements`**: Scheduled messages sent by the bot to learners. Segmented by paths or individual learners. Status: pending, sent, or failed.
 
 ### Schema Consolidation
 
@@ -312,15 +275,13 @@ Collections `sections`, `lessons`, and `question-progress` were merged into `pat
 
 ### Custom Endpoints
 
-- `GET /api/questions/random?telegram_id=<id>`: Retrieves a random question for the student's current lesson that has not been answered in the current attempt. Returns `404` when the lesson has no questions left for the attempt.
-- `POST /api/students/onboarding`: Links a Telegram account to a student with an invite code. Send `{ code, telegramId }` to validate and get the student's name and classes; add `confirm: true` to link.
-- `POST /api/students/:studentId/reissue-invite`: Generates a new invite code, invalidates the previous one, and emails it. Admin or coordinator only. Only for students without a linked Telegram account.
-- `POST /api/students/:studentId/unlink-telegram`: Frees the Telegram ID and clears the invite code. Admin or coordinator only.
-- `GET /api/students/leaderboard`: Returns the global student ranking by XP.
-- `GET /api/students/:studentId/balance`: Returns the XP balance for a specific student.
+- `GET /api/questions/random?telegram_id=<id>`: Retrieves a random question for the learner's current lesson that has not been answered in the current attempt. Returns `404` when the lesson has no questions left for the attempt.
+- `POST /api/learners/register`: Self-registers a new learner via Telegram ID. Returns existing learner if already registered.
+- `GET /api/learners/leaderboard`: Returns the global learner ranking by XP, optionally filtered by path.
+- `GET /api/learners/:learnerId/balance`: Returns the XP balance for a specific learner.
 - `GET /api/contests/active`: Returns all currently active contests (isActive=true, within date range).
 - `GET /api/contests/:id/leaderboard`: Returns the contest leaderboard sorted by score. Supports `limit` query param (default 10, max 50).
-- `PATCH /api/contest-entries/:id/score`: Updates a contest entry score after a student answers a question.
+- `PATCH /api/contest-entries/:id/score`: Updates a contest entry score after a learner answers a question.
 - `GET /api/announcements/pending`: Returns announcements pending delivery (status=pending, scheduledAt<=now). Used by the bot's announcement job.
 
 ---

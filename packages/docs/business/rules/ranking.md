@@ -1,28 +1,23 @@
-# Regras de ranking
+# Ranking
 
-O ranking é calculado na hora da consulta, somando as transações de XP de cada aluno. Não há campo de posição salvo.
+O ranking é calculado na hora da consulta, somando as transações de XP de cada aprendiz. Não há campo de posição salvo.
 
-## Quem aparece
+## Filtros
 
-O ranking pode ser filtrado por:
+- **Global**: todos os aprendizes.
+- **Trilha**: aprendizes que têm progresso registrado na trilha.
 
-- **Turma**: alunos matriculados na turma.
-- **Trilha**: alunos que têm progresso registrado na trilha.
-- **Professor**: se o usuário for professor, o ranking mostra apenas alunos das suas turmas. Pedir uma turma que não é dele retorna acesso negado.
+Os filtros se combinam (global e trilha juntos mostram a interseção).
 
-Os filtros se combinam (turma e trilha juntas mostram a interseção).
+## Exibição
 
-## Ordem e dados exibidos
+- Mostra posição, nome, XP total e sequência.
+- Ordenado por XP total, descendente.
 
-- Ordenado por XP total, do maior para o menor.
-- Mostra posição, nome, XP total, sequência e nomes das turmas.
-- Alunos sem nenhuma transação de XP não aparecem.
+## Bot
 
-## Onde aparece
+- Comando `/leaderboard`. Mostra o ranking global.
 
-- **Bot**: comando `/leaderboard`. Se o aluno tem uma turma só, mostra o ranking dessa turma. Se tem várias turmas, o bot oferece um teclado para escolher entre o ranking global ou o de cada turma.
-- **Painel**: tela de ranking, com filtros.
+## ⚠️ Campos obsoletos
 
-## Comportamento a validar ⚠️
-
-- O campo `leaderboardPosition` do aluno existe, mas não é preenchido. Não use esse campo como fonte de posição.
+- O campo `leaderboardPosition` do aprendiz existe, mas não é preenchido. Não use esse campo como fonte de posição.

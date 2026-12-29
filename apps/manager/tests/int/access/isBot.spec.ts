@@ -9,7 +9,7 @@ describe(isBot.name, () => {
   })
 
   it('returns false when user collection is not "users"', () => {
-    expect(isBot(makeArgs({ collection: 'students', role: 'bot' }))).toBe(false)
+    expect(isBot(makeArgs({ collection: 'learners', role: 'bot' }))).toBe(false)
   })
 
   it('returns true for bot role', () => {
@@ -20,11 +20,7 @@ describe(isBot.name, () => {
     expect(isBot(makeArgs({ collection: 'users', role: 'admin' }))).toBe(false)
   })
 
-  it('returns false for teacher role', () => {
-    expect(isBot(makeArgs({ collection: 'users', role: 'teacher' }))).toBe(false)
-  })
-
-  it('returns false for coordinator role', () => {
-    expect(isBot(makeArgs({ collection: 'users', role: 'coordinator' }))).toBe(false)
+  it('returns false for author role', () => {
+    expect(isBot(makeArgs({ collection: 'users', role: 'author' }))).toBe(false)
   })
 })

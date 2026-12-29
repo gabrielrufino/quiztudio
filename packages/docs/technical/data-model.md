@@ -2,47 +2,26 @@
 
 O diagrama completo, com todas as coleções, fica em [`quiztudio-manager/README.md`](../../quiztudio-manager/README.md). Este documento organiza o modelo por domínio. Quando o schema mudar, atualize os dois.
 
-## Domínio acadêmico
+## Domínio de aprendizes
 
-Turmas, alunos, trilhas e responsáveis.
+Aprendizes e configurações do bot.
 
 ```mermaid
 erDiagram
-    USERS ||--o{ CLASSES : "responsável (teacher)"
-    CLASSES }o--o{ STUDENTS : "matrícula (students / classes)"
-    CLASSES }o--o{ PATHS : "oferece"
-    MEDIA ||--o{ STUDENTS : "avatar"
+    MEDIA ||--o{ LEARNERS : "avatar"
 
-    USERS {
-        string name
-        string role "admin | coordinator | teacher | bot"
-    }
-
-    CLASSES {
-        string name
-        string description
-    }
-
-    STUDENTS {
+    LEARNERS {
         string displayName
-        string fullName
-        string email
-        string matricula
-        number telegramId "único, alterável só por admin e coordinator"
-        string inviteCodeHash "HMAC-SHA256, oculto, null após uso"
-        date inviteCodeExpiresAt "30 dias após a emissão"
-        date inviteCodeUsedAt "data do vínculo do Telegram"
+        number telegramId "único, alterável só por admin"
         number streak "padrão 0, atualizado ao concluir lição"
         date lastActiveDate "data da última lição concluída"
         number totalXP "atualizado automaticamente via hook"
         number leaderboardPosition "recalculado em tempo real no ranking"
     }
 
-    PATHS {
-        string title
-        string description
-        boolean isActive
-        relationship author "referência a USERS (definido em `paths.author`)"
+    USERS {
+        string name
+        string role "admin | author | bot"
     }
 ```
 
@@ -89,8 +68,8 @@ Progresso fica embutido na trilha. XP fica em transações separadas.
 
 ```mermaid
 erDiagram
-    STUDENTS ||--o{ XP_TRANSACTIONS : "recebe"
-    STUDENTS ||--o{ USER_PROGRESS : "tem, por trilha"
+    LEARNERS ||--o{ XP_TRANSACTIONS : "recebe"
+    LEARNERS ||--o{ USER_PROGRESS : "tem, por trilha"
     PATHS ||--o{ USER_PROGRESS : "embutido em paths.usersProgress"
     USER_PROGRESS ||--o{ LESSON_STAT : "embutido"
 
@@ -119,8 +98,7 @@ erDiagram
 ```mermaid
 erDiagram
     QUESTIONS ||--o{ ANSWERS : "respondida em"
-    STUDENTS ||--o{ ANSWERS : "respondida por"
-    CLASSES ||--o{ ANSWERS : "contexto da turma"
+    LEARNERS ||--o{ ANSWERS : "respondida por"
 
     ANSWERS {
         string poll_id "único, id da enquete do Telegram"
@@ -131,14 +109,16 @@ erDiagram
 
 ## Domínio de configurações
 
-Configurações globais do sistema.
+Configurações globais do bot.
 
 ```mermaid
 erDiagram
-    INSTITUTION {
-        string fantasyName
-        string legalName
-        string timezone "fuso horário (padrão: America/Sao_Paulo)"
+    BOT_CONFIG {
+        string botName
+        string description
+        string timezone "fuso horário (padrão: UTC)"
+        string welcomeMessage
+        string language "padrão: pt-BR"
     }
 
     REMINDER_SETTINGS {
@@ -149,29 +129,27 @@ erDiagram
     }
 ```
 
-A coleção `reminder-settings` armazena um único documento com as configurações dos lembretes de estudo. Coordenadores e administradores podem editar esta coleção pelo painel administrativo.
+A coleção `reminder-settings` armazena um único documento com as configurações dos lembretes de estudo. Administradores podem editar esta coleção pelo painel administrativo.
 
-O fuso horário é configurado na instituição (global) e usado para determinar quando os lembretes devem ser enviados. Se não configurado, o padrão é `America/Sao_Paulo`.
+O fuso horário é configurado no bot-config (global) e usado para determinar quando os lembretes devem ser enviados. Se não configurado, o padrão é `UTC`.
 
 ## Domínio de comunicados
 
-Comunicados agendados enviados pelo bot para alunos segmentados.
+Comunicados agendados enviados pelo bot para aprendizes segmentados.
 
 ```mermaid
 erDiagram
     USERS ||--o{ ANNOUNCEMENTS : "cria (author)"
-    CLASSES }o--o{ ANNOUNCEMENTS : "turmas destinatárias"
     PATHS }o--o{ ANNOUNCEMENTS : "trilhas destinatárias"
-    STUDENTS }o--o{ ANNOUNCEMENTS : "alunos destinatários"
+    LEARNERS }o--o{ ANNOUNCEMENTS : "aprendizes destinatários"
 
     ANNOUNCEMENTS {
         string title
         string message
         datetime scheduledAt "data e horário de envio"
         string status "pending | sent | failed"
-        array targetClasses "IDs das turmas (vazio = todas, se não houver paths/students)"
-        array targetPaths "IDs das trilhas (vazio = todas, se não houver classes/students)"
-        array targetStudents "IDs dos alunos individuais (vazio = todos, se não houver classes/paths)"
+        array targetPaths "IDs das trilhas (vazio = todos, se não houver learners)"
+        array targetLearners "IDs dos aprendizes individuais (vazio = todos, se não houver paths)"
         relationship author "referência a USERS"
         datetime createdAt
         datetime updatedAt
@@ -184,18 +162,17 @@ Ver [Comunicados](../business/rules/announcements.md).
 ## Fora deste documento
 
 - `Media`: uploads de imagens (avatares, logos), com tamanhos pré-configurados.
-- `Institution`: configuração global da instituição (global, não coleção).
+- `BotConfig`: configuração global do bot (global, não coleção).
 
 ## Domínio de competições
 
-Concursos com tempo definido, inscrições de alunos e ranking próprio.
+Concursos com tempo definido, inscrições de aprendizes e ranking próprio.
 
 ```mermaid
 erDiagram
     PATHS }o--o{ CONTESTS : "trilhas do concurso"
-    CLASSES }o--o{ CONTESTS : "turmas elegíveis"
     CONTESTS ||--o{ CONTEST_ENTRIES : "inscrições"
-    STUDENTS ||--o{ CONTEST_ENTRIES : "participa"
+    LEARNERS ||--o{ CONTEST_ENTRIES : "participa"
 
     CONTESTS {
         string name

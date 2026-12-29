@@ -15,6 +15,18 @@ Registro de mudanças em regras de negócio, contratos de API e schema.
 
 ## Histórico
 
+## 2026-12-25 — Pivot para open-source
+
+- **Tipo:** regra | API | schema
+- **Repositório:** ambos
+- **Impacto:** Quiztudio deixa de ser um produto B2B para escolas e se torna uma plataforma open-source para criar bots de quiz temáticos. Principais mudanças:
+  - **Removido:** Collections `Classes` e `Institution`; roles `coordinator` e `teacher`; sistema de convites por e-mail; endpoints `/students/onboarding`, `/students/:id/reissue-invite`, `/students/:id/unlink-telegram`; clients `StudentsClient`, `ClassesClient`, `InstitutionClient`, `ClassJoinClient`; libs `inviteCode.ts`, `invitations.ts`, `email.ts`; componente `StudentInvitePanel`; filtro por turma em contests, announcements, leaderboard; comando `/my-class` do bot.
+  - **Adicionado:** Collection `Learners` (substitui `Students`); Global `BotConfig` (substitui `Institution`); role `author`; endpoint `POST /learners/register` (auto-registro via Telegram ID); clients `LearnersClient` e `BotConfigClient`; acesso simplificado (`isAdmin`, `isAuthorOrAdmin`).
+  - **Renomeado:** `student` → `learner` em todos os contextos (types, handlers, docs); `Institution` → `BotConfig`; `targetStudents` → `targetLearners` em Announcements.
+  - **Onboarding:** Aprendizes se registram diretamente via `/start` no bot, sem necessidade de convite ou cadastro prévio.
+  - **Docs:** Toda a documentação foi reescrita para refletir a nova visão open-source (visão, glossário, personas, jornadas, regras, modelo de dados, API, fluxos, permissões).
+- **Docs:** Toda a pasta `packages/docs/`, `apps/manager/README.md`, `apps/bot/README.md`, `apps/manager/AGENTS.md`, `apps/bot/AGENTS.md`, `README.md`.
+
 ## 2026-11-07 — Leitura de alunos exige login e painel de vínculo no admin
 
 - **Tipo:** API | correção

@@ -5,18 +5,16 @@
 | Papel | Quem é | Acesso |
 |-------|--------|--------|
 | `admin` | Administrador | Tudo. |
-| `coordinator` | Coordenador | Gerencia turmas, questões e trilhas. |
-| `teacher` | Professor | Gerencia suas próprias questões e trilhas. Vê o ranking das suas turmas. |
+| `author` | Autor | Gerencia suas próprias questões e trilhas. |
 | `bot` | Bot do Telegram | Registra respostas e progresso. |
-| Aluno | Registro em `students` | Não tem login no painel. Interage pelo bot. |
+| Aprendiz | Registro em `learners` | Não tem login no painel. Interage pelo bot. |
 
 Helpers de acesso em `quiztudio-manager/src/access/`:
 
 - `isAuthenticated`: qualquer usuário logado.
 - `isAdmin`: papel `admin`.
-- `isAdminOrCoordinator`: papel `admin` ou `coordinator`.
-- `isAuthorOrAdminOrCoordinator`: autor do documento, `admin` ou `coordinator`.
-- `canDeleteQuestion`: autor do documento, `admin` ou `coordinator`, desde que a questão não tenha respostas vinculadas.
+- `isAuthorOrAdmin`: autor do documento ou `admin`.
+- `canDeleteQuestion`: autor do documento ou `admin`, desde que a questão não tenha respostas vinculadas.
 - `isBot`: papel `bot`.
 
 ## Matriz por coleção
@@ -24,20 +22,18 @@ Helpers de acesso em `quiztudio-manager/src/access/`:
 | Coleção | Ler | Criar | Editar | Apagar |
 |---------|-----|-------|--------|--------|
 | `users` | logado | admin | admin | admin |
-| `students` | todos | logado | logado; `telegramId` só admin e coordinator | ⚠️ logado (inclui professor) |
-| `classes` | logado | admin, coordinator | admin, coordinator | admin |
-| `paths` | logado | logado | autor, admin, coordinator | autor, admin, coordinator |
-| `questions` | logado | logado | autor, admin, coordinator | autor, admin, coordinator (se não houver respostas) |
+| `learners` | logado | logado | logado; `telegramId` só admin | logado |
+| `paths` | logado | logado | autor, admin | autor, admin |
+| `questions` | logado | logado | autor, admin | autor, admin (se não houver respostas) |
 | `answers` | logado | bot | bot | bot |
-| `xp-transactions` | logado | bot | admin, coordinator | admin |
-| `contests` | logado | admin, coordinator | admin, coordinator | admin |
+| `xp-transactions` | logado | bot | admin | admin |
+| `contests` | logado | admin | admin | admin |
 | `contest-entries` | logado | bot | bot | admin |
-| `announcements` | admin, coordinator, teacher (apenas os que criou) | admin, coordinator, teacher | admin, coordinator (se status=pending); bot (apenas `status` e `sentAt`, se status=pending) | admin (se status=pending) |
+| `announcements` | admin, author (apenas os que criou) | admin, author | admin, author (se status=pending); bot (apenas `status` e `sentAt`, se status=pending) | admin (se status=pending) |
 
-Não cobertos aqui: `media` e a configuração global `institution`. Consulte o código em `src/collections/`.
+Não cobertos aqui: `media` e a configuração global `bot-config`. Consulte o código em `src/collections/`.
 
 ## Pontos de atenção ⚠️
 
-- **`students` exige login para leitura.** `read: isAuthenticated`. Antes, qualquer pessoa lia e-mail, `telegramId` e turmas dos alunos. Consumidores verificados: o bot (usa API key de usuário `bot`) e o painel admin. Nenhum acessa alunos sem autenticação. Qualquer usuário logado, inclusive professor, ainda lê todos os alunos (ver revisão de permissões antes do lançamento).
-- **O endpoint de onboarding não exige autenticação.** Isso é intencional para permitir o fluxo do aluno via Telegram. Ele aplica rate limiting por conta do Telegram (5 tentativas por 15 minutos) e global (100 tentativas por minuto). Não há limite por IP, porque todas as chamadas partem do bot.
-- **Reemitir convite e desvincular Telegram são restritos a `admin` e `coordinator`.** Professores não executam essas ações. Ver [API](api.md).
+- **`learners` exige login para leitura.** `read: isAuthenticated`. Antes, qualquer pessoa lia `telegramId` dos aprendizes. Consumidores verificados: o bot (usa API key de usuário `bot`) e o painel admin. Nenhum acessa aprendizes sem autenticação.
+- **O endpoint de register não exige autenticação.** Isso é intencional para permitir o fluxo do aprendiz via Telegram. Ele aplica rate limiting por conta do Telegram (10 tentativas por 15 minutos) e global (200 tentativas por minuto). Não há limite por IP, porque todas as chamadas partem do bot.

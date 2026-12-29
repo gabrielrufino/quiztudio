@@ -1,9 +1,9 @@
 import type { AnswersClient } from '../clients/answers.client'
+import type { BotConfigClient } from '../clients/bot-config.client'
 import type { ContestEntriesClient } from '../clients/contest-entries.client'
 import type { ContestsClient } from '../clients/contests.client'
-import type { InstitutionClient } from '../clients/institution.client'
+import type { LearnersClient } from '../clients/learners.client'
 import type { QuestionsClient } from '../clients/questions.client'
-import type { StudentsClient } from '../clients/students.client'
 import type { LessonStat, Path, UserProgress } from '../types'
 import process from 'node:process'
 import { bot } from '../config/bot'
@@ -62,8 +62,8 @@ async function savePathProgress(
 }
 
 async function awardLessonCompletion(params: {
-  studentsClient: StudentsClient
-  studentId: string
+  learnersClient: LearnersClient
+  learnerId: string
   pathId: string
   sectionSlug: string
   lessonKey: string
@@ -71,11 +71,11 @@ async function awardLessonCompletion(params: {
   lessonXpReward: number
   sectionXpReward: number
 }): Promise<void> {
-  const { studentsClient, studentId, pathId, sectionSlug, lessonKey, lessonOrder, lessonXpReward, sectionXpReward } = params
+  const { learnersClient, learnerId, pathId, sectionSlug, lessonKey, lessonOrder, lessonXpReward, sectionXpReward } = params
   const sectionKey = `${pathId}|${sectionSlug}`
 
-  if (lessonXpReward > 0 && !(await studentsClient.hasXPTransaction(studentId, 'lesson_complete', 'lessonKey', lessonKey))) {
-    await studentsClient.awardXP(studentId, lessonXpReward, 'lesson_complete', {
+  if (lessonXpReward > 0 && !(await learnersClient.hasXPTransaction(learnerId, 'lesson_complete', 'lessonKey', lessonKey))) {
+    await learnersClient.awardXP(learnerId, lessonXpReward, 'lesson_complete', {
       lessonKey,
       pathId,
       sectionSlug,
@@ -83,8 +83,8 @@ async function awardLessonCompletion(params: {
     })
   }
 
-  if (sectionXpReward > 0 && !(await studentsClient.hasXPTransaction(studentId, 'section_bonus', 'sectionKey', sectionKey))) {
-    await studentsClient.awardXP(studentId, sectionXpReward, 'section_bonus', {
+  if (sectionXpReward > 0 && !(await learnersClient.hasXPTransaction(learnerId, 'section_bonus', 'sectionKey', sectionKey))) {
+    await learnersClient.awardXP(learnerId, sectionXpReward, 'section_bonus', {
       sectionKey,
       sectionSlug,
       pathId,
@@ -93,11 +93,11 @@ async function awardLessonCompletion(params: {
 }
 
 async function awardPathBonus(params: {
-  studentsClient: StudentsClient
-  studentId: string
+  learnersClient: LearnersClient
+  learnerId: string
   path: Path
 }): Promise<void> {
-  const { studentsClient, studentId, path } = params
+  const { learnersClient, learnerId, path } = params
 
   const allLessons: string[] = []
   for (const section of path.sections ?? []) {
@@ -110,26 +110,26 @@ async function awardPathBonus(params: {
     return
 
   const usersProgress = path.usersProgress ?? []
-  const progress = usersProgress.find(up => getUserId(up.user) === studentId)
+  const progress = usersProgress.find(up => getUserId(up.user) === learnerId)
   const lessonStats = progress?.lessonStats ?? []
   const completedLessons = lessonStats.filter(ls => ls.completedAt).map(ls => ls.lessonKey)
   const allCompleted = allLessons.every(lk => completedLessons.includes(lk))
 
-  if (allCompleted && !(await studentsClient.hasXPTransaction(studentId, 'path_bonus', 'pathId', path.id))) {
+  if (allCompleted && !(await learnersClient.hasXPTransaction(learnerId, 'path_bonus', 'pathId', path.id))) {
     // Path bonus: 50 XP for completing the entire path
-    await studentsClient.awardXP(studentId, 50, 'path_bonus', { pathId: path.id })
+    await learnersClient.awardXP(learnerId, 50, 'path_bonus', { pathId: path.id })
   }
 }
 
 async function registerLessonAnswer(params: {
-  studentId: string
+  learnerId: string
   lessonKey: string
   isCorrect: boolean
   answeredAt: string
-  studentsClient: StudentsClient
+  learnersClient: LearnersClient
   questionsClient: QuestionsClient
 }): Promise<LessonResult> {
-  const { studentId, lessonKey, isCorrect, answeredAt, studentsClient, questionsClient } = params
+  const { learnerId, lessonKey, isCorrect, answeredAt, learnersClient, questionsClient } = params
   const [pathId, sectionSlug, lessonOrder] = lessonKey.split('|')
 
   for (let attempt = 1; attempt <= MAX_SAVE_ATTEMPTS; attempt++) {
@@ -145,7 +145,7 @@ async function registerLessonAnswer(params: {
     const lessonXpReward = lesson.xpReward ?? 0
 
     const usersProgress = path.usersProgress ?? []
-    const progress = usersProgress.find(up => getUserId(up.user) === studentId)
+    const progress = usersProgress.find(up => getUserId(up.user) === learnerId)
     const lessonStats = progress?.lessonStats ?? []
     const current = lessonStats.find(ls => ls.lessonKey === lessonKey)
 
@@ -183,8 +183,8 @@ async function registerLessonAnswer(params: {
 
     if (outcome === 'completed') {
       await awardLessonCompletion({
-        studentsClient,
-        studentId,
+        learnersClient,
+        learnerId,
         pathId,
         sectionSlug,
         lessonKey,
@@ -196,15 +196,15 @@ async function registerLessonAnswer(params: {
 
     const newLessonStats = [...lessonStats.filter(ls => ls.lessonKey !== lessonKey), stat]
     const newUsersProgress = progress
-      ? usersProgress.map(up => getUserId(up.user) === studentId ? { ...up, lessonStats: newLessonStats } : up)
-      : [...usersProgress, { user: studentId, lessonStats: newLessonStats }]
+      ? usersProgress.map(up => getUserId(up.user) === learnerId ? { ...up, lessonStats: newLessonStats } : up)
+      : [...usersProgress, { user: learnerId, lessonStats: newLessonStats }]
 
     if (await savePathProgress(pathId, path.updatedAt, newUsersProgress)) {
       // Check path completion AFTER saving, using fresh data
       if (outcome === 'completed') {
         try {
           const updatedPath = await fetchPath(pathId)
-          await awardPathBonus({ studentsClient, studentId, path: updatedPath })
+          await awardPathBonus({ learnersClient, learnerId, path: updatedPath })
         }
         catch (error) {
           logger.error(error, `Error checking path bonus for ${pathId}:`)
@@ -220,10 +220,10 @@ async function registerLessonAnswer(params: {
 }
 
 export function setupPollAnswerHandler(
-  studentsClient: StudentsClient,
+  learnersClient: LearnersClient,
   answersClient: AnswersClient,
   questionsClient: QuestionsClient,
-  institutionClient: InstitutionClient,
+  botConfigClient: BotConfigClient,
   keyboard: any,
   contestEntriesClient?: ContestEntriesClient,
   contestsClient?: ContestsClient,
@@ -273,39 +273,39 @@ export function setupPollAnswerHandler(
         is_correct: isCorrect,
       })
 
-      const student = await studentsClient.findStudentById(userId)
-      if (student) {
+      const learner = await learnersClient.findLearnerById(userId)
+      if (learner) {
         const lessonKeys = (question?.lessonKeys ?? []).map(key => key.ref)
         let contestBonusBaseXp = 0
         for (const lessonKey of lessonKeys) {
           try {
             const { outcome, title, lessonXpReward } = await registerLessonAnswer({
-              studentId: student.id,
+              learnerId: learner.id,
               lessonKey,
               isCorrect,
               answeredAt: answer.createdAt ?? new Date().toISOString(),
-              studentsClient,
+              learnersClient,
               questionsClient,
             })
 
             if (outcome === 'completed') {
-              const institution = await institutionClient.getInstitution()
-              const timezone = institution?.timezone || 'UTC'
+              const botConfig = await botConfigClient.getConfig()
+              const timezone = botConfig?.timezone || 'UTC'
               const engagement = calculateEngagement({
-                currentStreak: student.streak ?? 0,
-                lastActiveDate: student.lastActiveDate ?? null,
+                currentStreak: learner.streak ?? 0,
+                lastActiveDate: learner.lastActiveDate ?? null,
                 timezone,
               })
-              await studentsClient.updateEngagement(student.id, engagement)
+              await learnersClient.updateEngagement(learner.id, engagement)
 
               // Award daily_streak XP when the streak increased
-              const streakIncreased = engagement.streak > (student.streak ?? 0)
+              const streakIncreased = engagement.streak > (learner.streak ?? 0)
               if (streakIncreased) {
                 // Use timezone-aware date to match calculateEngagement logic
                 const todayInTz = new Date().toLocaleDateString('en-CA', { timeZone: timezone })
                 const streakKey = `streak|${todayInTz}`
-                if (!(await studentsClient.hasXPTransaction(student.id, 'daily_streak', 'streakKey', streakKey))) {
-                  await studentsClient.awardXP(student.id, 10, 'daily_streak', {
+                if (!(await learnersClient.hasXPTransaction(learner.id, 'daily_streak', 'streakKey', streakKey))) {
+                  await learnersClient.awardXP(learner.id, 10, 'daily_streak', {
                     streakKey,
                     streak: engagement.streak,
                   })
@@ -331,7 +331,7 @@ export function setupPollAnswerHandler(
         // --- Contest entry updates ---
         if (contestEntriesClient && contestsClient && isFirstAnswer) {
           try {
-            const entries = await contestEntriesClient.findActiveByStudent(student.id)
+            const entries = await contestEntriesClient.findActiveByLearner(learner.id)
             if (entries.length > 0 && question) {
               const now = Date.now()
               for (const entry of entries) {
@@ -366,9 +366,9 @@ export function setupPollAnswerHandler(
 
                   if (isCorrect && contestBonusBaseXp > 0) {
                     const bonusPoints = contestBonusBaseXp * multiplier
-                    const bonusKey = `contest|${contest.id}|${question.id}|${student.id}`
-                    if (!(await studentsClient.hasXPTransaction(student.id, 'contest_bonus', 'bonusKey', bonusKey))) {
-                      await studentsClient.awardXP(student.id, bonusPoints, 'contest_bonus', {
+                    const bonusKey = `contest|${contest.id}|${question.id}|${learner.id}`
+                    if (!(await learnersClient.hasXPTransaction(learner.id, 'contest_bonus', 'bonusKey', bonusKey))) {
+                      await learnersClient.awardXP(learner.id, bonusPoints, 'contest_bonus', {
                         bonusKey,
                         contestId: contest.id,
                         questionId: question.id,

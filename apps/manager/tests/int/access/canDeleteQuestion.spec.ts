@@ -22,7 +22,7 @@ describe(canDeleteQuestion.name, () => {
   it('returns false when user collection is not "users"', async () => {
     const payload = makePayload()
     expect(
-      await canDeleteQuestion(makeArgs({ collection: 'students', role: 'admin' }, payload, 'q1')),
+      await canDeleteQuestion(makeArgs({ collection: 'learners', role: 'admin' }, payload, 'q1')),
     ).toBe(false)
   })
 
@@ -63,16 +63,7 @@ describe(canDeleteQuestion.name, () => {
       ).toBe(true)
     })
 
-    it('returns true for coordinator role', async () => {
-      const payload = makePayload()
-      expect(
-        await canDeleteQuestion(
-          makeArgs({ collection: 'users', id: 'u1', role: 'coordinator' }, payload, 'q1'),
-        ),
-      ).toBe(true)
-    })
-
-    it('returns false for non-teacher, non-admin, non-coordinator role', async () => {
+    it('returns false for non-author, non-admin role', async () => {
       const payload = makePayload()
       expect(
         await canDeleteQuestion(
@@ -81,12 +72,12 @@ describe(canDeleteQuestion.name, () => {
       ).toBe(false)
     })
 
-    describe('teacher role', () => {
+    describe('author role', () => {
       it('returns true when author matches user id (string)', async () => {
         const payload = makePayload({ findByID: async () => ({ author: 'u1' }) })
         expect(
           await canDeleteQuestion(
-            makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+            makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
           ),
         ).toBe(true)
       })
@@ -95,7 +86,7 @@ describe(canDeleteQuestion.name, () => {
         const payload = makePayload({ findByID: async () => ({ author: 'u2' }) })
         expect(
           await canDeleteQuestion(
-            makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+            makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
           ),
         ).toBe(false)
       })
@@ -104,7 +95,7 @@ describe(canDeleteQuestion.name, () => {
         const payload = makePayload({ findByID: async () => ({ author: { id: 'u1' } }) })
         expect(
           await canDeleteQuestion(
-            makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+            makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
           ),
         ).toBe(true)
       })
@@ -113,7 +104,7 @@ describe(canDeleteQuestion.name, () => {
         const payload = makePayload({ findByID: async () => ({ author: { id: 'u2' } }) })
         expect(
           await canDeleteQuestion(
-            makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+            makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
           ),
         ).toBe(false)
       })
@@ -126,7 +117,7 @@ describe(canDeleteQuestion.name, () => {
         })
         expect(
           await canDeleteQuestion(
-            makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+            makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
           ),
         ).toBe(false)
       })
@@ -135,7 +126,7 @@ describe(canDeleteQuestion.name, () => {
         const payload = makePayload({ findByID: async () => ({}) })
         expect(
           await canDeleteQuestion(
-            makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+            makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
           ),
         ).toBe(false)
       })
@@ -143,7 +134,7 @@ describe(canDeleteQuestion.name, () => {
       it('queries the questions collection with depth 0', async () => {
         const payload = makePayload({ findByID: async () => ({ author: 'u1' }) })
         await canDeleteQuestion(
-          makeArgs({ collection: 'users', id: 'u1', role: 'teacher' }, payload, 'q1'),
+          makeArgs({ collection: 'users', id: 'u1', role: 'author' }, payload, 'q1'),
         )
         expect(payload.findByID).toHaveBeenCalledWith({
           collection: 'questions',

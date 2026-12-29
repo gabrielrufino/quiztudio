@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { balanceHandler } from '@/handlers/students/balance'
+import { balanceHandler } from '@/handlers/learners/balance'
 import * as dbModule from '@/lib/db'
 
 vi.mock('@/lib/db', () => ({

@@ -4,9 +4,8 @@ export interface Announcement {
   message: string
   scheduledAt: string
   status: 'pending' | 'sent' | 'failed'
-  targetClasses?: (string | AnnouncementClass)[] | null
   targetPaths?: (string | AnnouncementPath)[] | null
-  targetStudents?: (string | AnnouncementStudent)[] | null
+  targetLearners?: (string | AnnouncementLearner)[] | null
   author: string | AnnouncementAuthor
   sentAt?: string | null
   createdAt?: string
@@ -19,21 +18,13 @@ export interface AnnouncementAuthor {
   role: string
 }
 
-export interface AnnouncementClass {
-  id: string
-  name: string
-  students?: (string | AnnouncementStudent)[] | null
-  paths?: (string | AnnouncementPath)[] | null
-}
-
 export interface AnnouncementPath {
   id: string
   title: string
 }
 
-export interface AnnouncementStudent {
+export interface AnnouncementLearner {
   id: string
   displayName?: string | null
   telegramId?: number | null
-  classes?: (string | AnnouncementClass)[] | null
 }

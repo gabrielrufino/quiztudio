@@ -1,16 +1,16 @@
 import type { Access } from 'payload'
 
 /**
- * Grants access to admins, coordinators, or the document's author (a user
- * with role `teacher`). Used for update and delete operations on content
+ * Grants access to admins or the document's author (a user
+ * with role `author`). Used for update and delete operations on content
  * documents (questions, paths).
  *
  * Falls back to role-only check when no document ID is available (e.g. `create`).
  */
-export const isAuthorOrAdminOrCoordinator: Access = async ({ req: { user, payload }, id }) => {
+export const isAuthorOrAdmin: Access = async ({ req: { user, payload }, id }) => {
   if (!user || user.collection !== 'users') return false
-  if (user.role === 'admin' || user.role === 'coordinator') return true
-  if (user.role !== 'teacher') return false
+  if (user.role === 'admin') return true
+  if (user.role !== 'author') return false
   if (!id) return true
 
   let doc: any = null
